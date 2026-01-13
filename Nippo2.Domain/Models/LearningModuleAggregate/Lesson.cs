@@ -5,13 +5,17 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 /// </summary>
 public class Lesson : BaseEntity
 {
-    public string Name { get; set; } = null!;
-    public string Text { get; set; } = null!;
-    public List<string> ImageUrls = [];
-    public List<string> VideoUrls = [];
-
-    public Lesson(string name): base()
+    public Lesson(string name)
+        : base()
     {
         Name = name;
     }
+
+    public string Name { get; set; } = null!;
+
+    public string Text { get; set; } = null!;
+
+    public List<string> ImageUrls { get; set; } = [];
+
+    public List<string> VideoUrls { get; set; } = [];
 }

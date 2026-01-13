@@ -1,16 +1,27 @@
 namespace Nippo2.Domain.Models.CourseAggregate;
 
-public class ModuleBase : BaseEntity
+public abstract class ModuleBase : BaseEntity
 {
+    public ModuleBase(Course course)
+        : base()
+    {
+        CourseId = course.Id;
+        Course = course;
+    }
+
     public Guid CourseId { get; internal set; } // TODO че то надо придумать с сеттером - он не должен быть публичным.
+
+    public Course Course { get; private set; }
 
     public string Name { get; protected set; } = null!;
 
     public ModuleType Type { get; protected set; }
+
+    public int ModuleOrderNumber => Course.GetModuleOrder(this.Id);
 }
 
 public enum ModuleType
 {
     Learning = 0,
-    Testing = 1
+    Testing = 1,
 }

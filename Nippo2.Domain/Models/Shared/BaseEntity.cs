@@ -1,11 +1,29 @@
+using Nippo2.Domain.Models.Shared;
+
 namespace Nippo2.Domain.Models.CourseAggregate;
 
-public class BaseEntity
+public abstract class BaseEntity
 {
-    public Guid Id { get; }
+    private readonly List<IDomainEvent> _domainEvents = new();
 
     public BaseEntity()
     {
         Id = Guid.NewGuid();
+        IsActive = true;
     }
+
+    public Guid Id { get; }
+
+    public bool IsActive { get; private set; }
+
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void Remove()
+    {
+        IsActive = false;
+    }
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
+    protected void AddDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);
 }
