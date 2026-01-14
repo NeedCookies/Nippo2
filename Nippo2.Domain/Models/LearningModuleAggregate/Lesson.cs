@@ -5,11 +5,17 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 /// </summary>
 public class Lesson : BaseEntity
 {
-    public Lesson(string name)
+    public Lesson(string name, LearningModule learningModule)
         : base()
     {
         Name = name;
+        LearningModule = learningModule;
+        LearningModuleId = learningModule.Id;
     }
+
+    public Guid LearningModuleId { get; private set; }
+
+    public LearningModule LearningModule { get; private set; }
 
     public string Name { get; set; } = null!;
 
@@ -18,4 +24,6 @@ public class Lesson : BaseEntity
     public List<string> ImageUrls { get; set; } = [];
 
     public List<string> VideoUrls { get; set; } = [];
+
+    public int? OrderNumber => LearningModule.GetItemOrderNumber(Id);
 }

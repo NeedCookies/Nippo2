@@ -7,6 +7,7 @@ public abstract class ModuleBase : BaseEntity
     {
         CourseId = course.Id;
         Course = course;
+        _innerItemsOrder = new();
     }
 
     public Guid CourseId { get; internal set; } // TODO че то надо придумать с сеттером - он не должен быть публичным.
@@ -18,6 +19,10 @@ public abstract class ModuleBase : BaseEntity
     public ModuleType Type { get; protected set; }
 
     public int ModuleOrderNumber => Course.GetModuleOrder(this.Id);
+
+    private Dictionary<Guid, int> _innerItemsOrder { get; set; }
+
+    public int? GetItemOrderNumber(Guid itemId) => _innerItemsOrder.TryGetValue(itemId, out var num) ? num : null;
 }
 
 public enum ModuleType

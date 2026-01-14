@@ -5,14 +5,21 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 /// </summary>
 public class Question : BaseEntity
 {
-    public Question(string question, string rightAnswer)
+    public Question(string question, string rightAnswer, TestModule testModule)
     {
-        if (string.IsNullOrWhiteSpace(question) || string.IsNullOrWhiteSpace(rightAnswer))
-            throw new ArgumentNullException(question, rightAnswer);
+        ArgumentException.ThrowIfNullOrWhiteSpace(question.Trim());
+        ArgumentException.ThrowIfNullOrWhiteSpace(rightAnswer.Trim());
 
         QuestionText = question.Trim();
         RightAnswer = rightAnswer.Trim();
+
+        TestModuleId = testModule.Id;
+        TestModule = testModule;
     }
+
+    public Guid TestModuleId { get; private set; }
+
+    public TestModule TestModule { get; private set; }
 
     public string QuestionText { get; private set; } = null!;
 
@@ -20,6 +27,8 @@ public class Question : BaseEntity
     /// Right answer will be given by author of the course.
     /// </summary>
     public string RightAnswer { get; private set; } = null!;
+
+    public int? OrderNumber => TestModule.GetItemOrderNumber(Id);
 
     public bool CheckAnswer(string answer)
     {

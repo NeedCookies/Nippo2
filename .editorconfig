@@ -313,14 +313,25 @@ dotnet_diagnostic.IDE0044.severity = warning
 # IDE0051: Remove unused private members
 dotnet_diagnostic.IDE0051.severity = warning
 
+# SA0001: XML comment analysis is disabled due to project configuration.
+dotnet_diagnostic.SA0001.severity = none
+
 # SA1000: The keyword 'new' should be followed by a space.
 dotnet_diagnostic.SA1000.severity = none
 
 # SA1005: Single line comment should begin with a space..
 dotnet_diagnostic.SA1005.severity = none
 
+# Because "very smart" csharpier automatically moves the last parenthesis of the expression to the next line
+# SA1009: Closing parenthesis should not be preceded by a space.
+dotnet_diagnostic.SA1009.severity = none
+
 # SA1010: Opening square brackets should not be preceded by a space
 dotnet_diagnostic.SA1010.severity = none
+
+# Because "very smart" csharpier automatically moves the last parenthesis of the expression to the next line
+# SA1111: Closing parenthesis should be on line of last parameter
+dotnet_diagnostic.SA1111.severity = none
 
 # SA1200: Using directive should appear within a namespace declaration
 dotnet_diagnostic.SA1200.severity = none
@@ -331,8 +342,14 @@ dotnet_diagnostic.SA1300.severity = none
 # SA1309: Field should not begin with an underscore
 dotnet_diagnostic.SA1309.severity = none
 
+# SA1502: Element should not be on a single line
+dotnet_diagnostic.SA1502.severity = none
+
 # SA1503: Braces should not be omitted
 dotnet_diagnostic.SA1503.severity = none
+
+# SA1512: Single-line comments should not be followed by blank line
+dotnet_diagnostic.SA1512.severity = none
 
 # SA1600: Elements Must Be Documented
 dotnet_diagnostic.SA1600.severity = none
