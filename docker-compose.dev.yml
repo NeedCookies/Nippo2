@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: nippo-postgres-dev
+    environment:
+      POSTGRES_DB: nippo
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    command: >
+      postgres -c log_statement=all
+      -c log_duration=on
+      -c log_connections=on
+      -c log_disconnections=on
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: nippo-pgadmin-dev
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@nippo.dev
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data_dev:

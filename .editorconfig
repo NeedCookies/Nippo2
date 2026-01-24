@@ -15,6 +15,7 @@ root = true
 
 [*]
 indent_style = space
+indent_size = 4
 charset = utf-8
 trim_trailing_whitespace = true
 insert_final_newline = true
@@ -23,6 +24,15 @@ insert_final_newline = true
 indent_size = 4
 dotnet_sort_system_directives_first = true
 max_line_length = 120
+
+
+# Exclude Ef Core created Migrations folder
+[Nippo2.Data/Migrations/*.cs]
+dotnet_diagnostic.SA1413.severity = none
+dotnet_diagnostic.SA1516.severity = none
+dotnet_diagnostic.SA0001.severity = none
+dotnet_analyzer_diagnostic.severity = none
+generated_code = true
 
 # Don't use this. qualifier
 dotnet_style_qualification_for_field = false:suggestion

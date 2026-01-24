@@ -65,6 +65,8 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
+Nippo2.Web/appsettings.Development.json
+
 # Tye
 .tye/
 
