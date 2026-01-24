@@ -11,5 +11,9 @@ public class LearningModule : ModuleBase
         Type = ModuleType.Learning;
     }
 
+    // Protected constructor for Ef Core
+    protected LearningModule()
+        : base() { }
+
     public List<Lesson> Lessons { get; protected set; } = [];
 }

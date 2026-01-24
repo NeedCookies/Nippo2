@@ -13,9 +13,12 @@ public class Lesson : BaseEntity
         LearningModuleId = learningModule.Id;
     }
 
+    protected Lesson()
+        : base() { }
+
     public Guid LearningModuleId { get; private set; }
 
-    public LearningModule LearningModule { get; private set; }
+    public LearningModule LearningModule { get; private set; } = null!;
 
     public string Name { get; set; } = null!;
 

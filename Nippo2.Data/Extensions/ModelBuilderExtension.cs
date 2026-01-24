@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Nippo2.Data.Helpers;
 using Nippo2.Domain.Models.CourseAggregate;
 
 namespace Nippo2.Data.Extensions;
@@ -8,21 +9,17 @@ public static class ModelBuilderExtension
 {
     public static void PrepareEntities(this ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<BaseEntity>(entity =>
+        {
+            entity.HasKey(b => b.Id);
+            entity.UseTpcMappingStrategy();
+        });
+
         modelBuilder.Entity<Course>(entity =>
         {
             entity.Property(c => c.Name).IsRequired().HasMaxLength(255);
 
-            entity
-                .HasMany(c => c.Modules)
-                .WithOne(m => m.Course)
-                .HasForeignKey(m => m.CourseId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity
-                .HasMany(e => e.Modules)
-                .WithOne(m => m.Course)
-                .HasForeignKey(m => m.CourseId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.Ignore(c => c.Modules);
 
             entity.Metadata.FindNavigation(nameof(Course.Modules))?.SetPropertyAccessMode(PropertyAccessMode.Field);
 
@@ -34,13 +31,12 @@ public static class ModelBuilderExtension
                     json =>
                         JsonSerializer.Deserialize<Dictionary<Guid, int>>(json, JsonSerializerOptions.Default) ?? new()
                 )
-                .HasColumnType("jsonb");
+                .HasColumnType("jsonb")
+                .Metadata.SetValueComparer(default(DictionaryGuidIntComparer));
         });
 
         modelBuilder.Entity<ModuleBase>(entity =>
         {
-            entity.UseTpcMappingStrategy();
-
             entity.Property(e => e.Name).IsRequired().HasMaxLength(200);
 
             entity.Property(e => e.Type).HasConversion<string>().IsRequired().HasMaxLength(50);
@@ -62,7 +58,8 @@ public static class ModelBuilderExtension
                     json =>
                         JsonSerializer.Deserialize<Dictionary<Guid, int>>(json, JsonSerializerOptions.Default) ?? new()
                 )
-                .HasColumnType("jsonb");
+                .HasColumnType("jsonb")
+                .Metadata.SetValueComparer(default(DictionaryGuidIntComparer));
         });
 
         modelBuilder.Entity<LearningModule>(entity =>
@@ -88,7 +85,8 @@ public static class ModelBuilderExtension
                     urls => JsonSerializer.Serialize(urls, JsonSerializerOptions.Default),
                     json => JsonSerializer.Deserialize<List<string>>(json, JsonSerializerOptions.Default) ?? new()
                 )
-                .HasColumnType("jsonb");
+                .HasColumnType("jsonb")
+                .Metadata.SetValueComparer(default(ListStringComparer));
 
             entity
                 .Property(l => l.VideoUrls)
@@ -96,7 +94,8 @@ public static class ModelBuilderExtension
                     urls => JsonSerializer.Serialize(urls, JsonSerializerOptions.Default),
                     json => JsonSerializer.Deserialize<List<string>>(json, JsonSerializerOptions.Default) ?? new()
                 )
-                .HasColumnType("jsonb");
+                .HasColumnType("jsonb")
+                .Metadata.SetValueComparer(default(ListStringComparer));
         });
 
         modelBuilder.Entity<TestModule>(entity =>

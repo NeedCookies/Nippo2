@@ -10,9 +10,13 @@ public abstract class ModuleBase : BaseEntity
         _innerItemsOrder = new();
     }
 
+    // Protected constructor for Ef Core
+    protected ModuleBase()
+        : base() { }
+
     public Guid CourseId { get; internal set; } // TODO че то надо придумать с сеттером - он не должен быть публичным.
 
-    public Course Course { get; private set; }
+    public Course Course { get; private set; } = null!;
 
     public string Name { get; protected set; } = null!;
 
@@ -20,7 +24,7 @@ public abstract class ModuleBase : BaseEntity
 
     public int ModuleOrderNumber => Course.GetModuleOrder(this.Id);
 
-    private Dictionary<Guid, int> _innerItemsOrder { get; set; }
+    private Dictionary<Guid, int> _innerItemsOrder { get; set; } = null!;
 
     public int? GetItemOrderNumber(Guid itemId) => _innerItemsOrder.TryGetValue(itemId, out var num) ? num : null;
 }

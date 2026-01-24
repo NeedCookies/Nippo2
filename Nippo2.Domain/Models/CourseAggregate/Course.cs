@@ -2,12 +2,6 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 
 public class Course : BaseEntity
 {
-    public Course()
-        : base()
-    {
-        _modulesOrder = new();
-    }
-
     public Course(string name, string description)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -21,6 +15,9 @@ public class Course : BaseEntity
         _modulesOrder = new();
     }
 
+    protected Course()
+        : base() { }
+
     public string Name { get; set; } = null!;
 
     public string Description { get; private set; } = null!;
@@ -29,7 +26,7 @@ public class Course : BaseEntity
 
     private List<ModuleBase> _modules { get; set; } = [];
 
-    private Dictionary<Guid, int> _modulesOrder { get; set; }
+    private Dictionary<Guid, int> _modulesOrder { get; set; } = null!;
 
     /// <summary>
     /// Gets module order by its id.

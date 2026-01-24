@@ -17,9 +17,12 @@ public class Question : BaseEntity
         TestModule = testModule;
     }
 
+    protected Question()
+        : base() { }
+
     public Guid TestModuleId { get; private set; }
 
-    public TestModule TestModule { get; private set; }
+    public TestModule TestModule { get; private set; } = null!;
 
     public string QuestionText { get; private set; } = null!;
 

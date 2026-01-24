@@ -8,7 +8,10 @@ public class TestModule : ModuleBase
         Type = ModuleType.Testing;
     }
 
+    protected TestModule()
+        : base() { }
+
     public List<Question> Questions { get; private set; } = null!;
 
-    public int MaxAttepts { get; private set; }
+    public int MaxAttempts { get; private set; }
 }
