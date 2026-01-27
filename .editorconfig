@@ -28,11 +28,15 @@ max_line_length = 120
 
 # Exclude Ef Core created Migrations folder
 [Nippo2.Data/Migrations/*.cs]
+dotnet_diagnostic.CS8981.severity = none
 dotnet_diagnostic.SA1413.severity = none
 dotnet_diagnostic.SA1516.severity = none
 dotnet_diagnostic.SA0001.severity = none
 dotnet_analyzer_diagnostic.severity = none
 generated_code = true
+
+[Nippo2.Web/Program.cs]
+dotnet_diagnostic.SA1516.severity = none
 
 # Don't use this. qualifier
 dotnet_style_qualification_for_field = false:suggestion

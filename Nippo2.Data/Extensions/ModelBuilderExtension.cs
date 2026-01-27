@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Helpers;
 using Nippo2.Domain.Models.CourseAggregate;
+using Nippo2.Domain.Models.User;
 
 namespace Nippo2.Data.Extensions;
 
@@ -112,6 +113,22 @@ public static class ModelBuilderExtension
         modelBuilder.Entity<Question>(entity =>
         {
             entity.Ignore(q => q.OrderNumber);
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasIndex(u => u.Nickname).IsUnique();
+
+            entity.HasMany(u => u.UserLogins).WithOne().HasForeignKey(ul => ul.UserId);
+
+            entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(31);
+        });
+
+        modelBuilder.Entity<UserLogin>(entity =>
+        {
+            entity.HasKey(ul => new { ul.LoginProvider, ul.ProviderKey });
+            entity.Property(ul => ul.LoginDate).IsRequired();
+            entity.Property(ul => ul.IpAddress).HasMaxLength(45); // IPv6
         });
     }
 }
