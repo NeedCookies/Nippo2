@@ -117,8 +117,6 @@ public static class ModelBuilderExtension
 
         modelBuilder.Entity<User>(entity =>
         {
-            entity.HasIndex(u => u.Nickname).IsUnique();
-
             entity.HasMany(u => u.UserLogins).WithOne().HasForeignKey(ul => ul.UserId);
 
             entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(31);

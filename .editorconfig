@@ -36,6 +36,9 @@ dotnet_analyzer_diagnostic.severity = none
 generated_code = true
 
 [Nippo2.Web/Program.cs]
+dotnet_diagnostic.SA1028.severity = none
+dotnet_diagnostic.SA1505.severity = none
+dotnet_diagnostic.SA1508.severity = none
 dotnet_diagnostic.SA1516.severity = none
 
 # Don't use this. qualifier

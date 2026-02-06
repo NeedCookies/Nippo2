@@ -1,12 +1,12 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Extensions;
 using Nippo2.Domain.Models.CourseAggregate;
-using Nippo2.Domain.Models.User;
-using OpenIddict.EntityFrameworkCore.Models;
 
 namespace Nippo2.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<IdentityUser>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options) { }
@@ -20,16 +20,6 @@ public class AppDbContext : DbContext
     public DbSet<Question> Questions { get; set; }
 
     public DbSet<TestModule> TestModules { get; set; }
-
-    public DbSet<User> Users { get; set; }
-
-    public DbSet<OpenIddictEntityFrameworkCoreApplication> Applications { get; set; }
-
-    public DbSet<OpenIddictEntityFrameworkCoreAuthorization> Authorizations { get; set; }
-
-    public DbSet<OpenIddictEntityFrameworkCoreScope> Scopes { get; set; }
-
-    public DbSet<OpenIddictEntityFrameworkCoreToken> Tokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
