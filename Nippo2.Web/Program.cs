@@ -1,37 +1,17 @@
-// using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
-using Nippo2.Data;
+using Nippo2.Infrastructure.Extensions;
 using Nippo2.Web.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var configuration = builder.Configuration;
 
-// builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
-builder.Services.AddAuthorization();
-
 builder.Services.AddDbContextConfigured(configuration);
 
 builder.Services.AddControllers();
 
-builder.Services.AddIdentityApiEndpoints<IdentityUser>().AddEntityFrameworkStores<AppDbContext>();
-
-// builder.Services.Configure<IdentityOptions>(options =>
-// {
-//     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
-//     options.Lockout.MaxFailedAccessAttempts = 5;
-// });
-// builder.Services.ConfigureApplicationCookie(options =>
-// {
-//     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
-//     options.Cookie.Name = "Nippo2";
-//     options.Cookie.HttpOnly = true;
-//     options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
-//     options.LoginPath = "/Identity/Account/Login";
-//     options.ReturnUrlParameter = CookieAuthenticationDefaults.ReturnUrlParameter;
-//     options.SlidingExpiration = true;
-// });
+builder.Services.AddInfrastructureServices();
+builder.Services.AddAuthServices(configuration);
 
 builder.Services.AddSwaggerGen(options =>
 {
@@ -50,12 +30,11 @@ var app = builder.Build();
 
 app.UseDeveloperExceptionPage();
 
-app.MapIdentityApi<IdentityUser>();
+// app.MapIdentityApi<IdentityUser>();
 app.MapDefaultControllerRoute();
 
 if (app.Environment.IsDevelopment())
 {
-    // app.MapSwagger().RequireAuthorization();
     app.UseSwagger();
     app.UseSwaggerUI();
 }
