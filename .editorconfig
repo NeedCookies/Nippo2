@@ -249,7 +249,7 @@ dotnet_diagnostic.CA1857.severity = warning
 dotnet_diagnostic.CA1858.severity = warning
 
 # CA2007: Consider calling ConfigureAwait on the awaited task
-dotnet_diagnostic.CA2007.severity = warning
+dotnet_diagnostic.CA2007.severity = none
 
 # CA2008: Do not create tasks without passing a TaskScheduler
 dotnet_diagnostic.CA2008.severity = warning
@@ -346,6 +346,9 @@ dotnet_diagnostic.SA1009.severity = none
 # SA1010: Opening square brackets should not be preceded by a space
 dotnet_diagnostic.SA1010.severity = none
 
+# SA1011: Closing square bracket should be followed by a space.
+dotnet_diagnostic.SA1011.severity = none
+
 # Because "very smart" csharpier automatically moves the last parenthesis of the expression to the next line
 # SA1111: Closing parenthesis should be on line of last parameter
 dotnet_diagnostic.SA1111.severity = none
@@ -358,6 +361,11 @@ dotnet_diagnostic.SA1300.severity = none
 
 # SA1309: Field should not begin with an underscore
 dotnet_diagnostic.SA1309.severity = none
+
+dotnet_diagnostic.SA1313.severity = none
+
+# SA1401: Field should be private
+dotnet_diagnostic.SA1401.severity = none
 
 # SA1502: Element should not be on a single line
 dotnet_diagnostic.SA1502.severity = none

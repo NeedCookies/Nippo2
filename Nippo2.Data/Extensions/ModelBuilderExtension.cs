@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Helpers;
 using Nippo2.Domain.Models.CourseAggregate;
@@ -115,18 +116,16 @@ public static class ModelBuilderExtension
             entity.Ignore(q => q.OrderNumber);
         });
 
-        modelBuilder.Entity<User>(entity =>
+        modelBuilder.Entity<AppUser>(entity =>
         {
-            entity.HasMany(u => u.UserLogins).WithOne().HasForeignKey(ul => ul.UserId);
+            entity.Property(u => u.Id).HasColumnType("varchar(36)");
 
             entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(31);
         });
 
-        modelBuilder.Entity<UserLogin>(entity =>
+        modelBuilder.Entity<IdentityRole<Guid>>(entity =>
         {
-            entity.HasKey(ul => new { ul.LoginProvider, ul.ProviderKey });
-            entity.Property(ul => ul.LoginDate).IsRequired();
-            entity.Property(ul => ul.IpAddress).HasMaxLength(45); // IPv6
+            entity.Property(r => r.Id).HasColumnType("varchar(36)");
         });
     }
 }

@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Extensions;
 using Nippo2.Domain.Models.CourseAggregate;
+using Nippo2.Domain.Models.User;
 
 namespace Nippo2.Data;
 
-public class AppDbContext : IdentityDbContext<IdentityUser>
+public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options) { }
@@ -20,6 +21,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Question> Questions { get; set; }
 
     public DbSet<TestModule> TestModules { get; set; }
+
+    public DbSet<AppUser> AppUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
