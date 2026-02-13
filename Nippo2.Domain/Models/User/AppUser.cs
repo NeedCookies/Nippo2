@@ -18,8 +18,17 @@ public class AppUser : IdentityUser<Guid>
 
     public DateTime? UpdatedAt { get; set; }
 
-    public static AppUser Create(string email, string firstName, string lastName, string nickname, Roles role = Roles.Student)
+    public static AppUser Create(
+        string email,
+        string firstName,
+        string lastName,
+        string nickname,
+        Roles role = Roles.Student
+    )
     {
+        if ((nickname.StartsWith("__") || nickname.EndsWith("__")) && role != Roles.Admin)
+            throw new ArgumentException("Nickname can't start with underscore");
+
         return new AppUser
         {
             Id = Guid.NewGuid(),
@@ -38,7 +47,7 @@ public class AppUser : IdentityUser<Guid>
 
     public void ChangeRole(Roles newRole)
     {
-        if (Role == Roles.Admin)
+        if (Role == Roles.Admin && newRole != Roles.Admin)
             throw new ArgumentException("Admin role cannot be changed");
 
         Role = newRole;

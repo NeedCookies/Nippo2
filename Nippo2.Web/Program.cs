@@ -1,12 +1,17 @@
 using Microsoft.OpenApi.Models;
+using Nippo2.Data.Extensions;
+using Nippo2.Data.Helpers;
 using Nippo2.Infrastructure.Extensions;
 using Nippo2.Web.Extensions;
+
+ConfigurationValidator.ValidateConfiguration();
 
 var builder = WebApplication.CreateBuilder(args);
 
 var configuration = builder.Configuration;
 
 builder.Services.AddDbContextConfigured(configuration);
+builder.Services.AddDataServices();
 
 builder.Services.AddControllers();
 
@@ -56,5 +61,9 @@ app.MapGet(
     )
     .WithName("GetWeatherForecast")
     .RequireAuthorization();
+
+using var scope = app.Services.CreateScope();
+var seeder = scope.ServiceProvider.GetRequiredService<SeedDataInitializer>();
+await seeder.SeedData();
 
 app.Run();
