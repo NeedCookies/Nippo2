@@ -41,6 +41,15 @@ dotnet_diagnostic.SA1505.severity = none
 dotnet_diagnostic.SA1508.severity = none
 dotnet_diagnostic.SA1516.severity = none
 
+# Exclude Controllers folder from documentation requirements
+[Nippo2.Web/Controllers/*.cs]
+# SA1204: Static members should appear before non-static members
+dotnet_diagnostic.SA1204.severity = none
+# SA1611: The documentation for parameter is missing
+dotnet_diagnostic.SA1611.severity = none
+# SA1615: Element return value should be documented
+dotnet_diagnostic.SA1615.severity = none
+
 # Don't use this. qualifier
 dotnet_style_qualification_for_field = false:suggestion
 dotnet_style_qualification_for_property = false:suggestion
