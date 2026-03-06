@@ -24,3 +24,21 @@ export interface User {
   email: string;
   role: 'Student' | 'Author' | 'Admin';
 }
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  nickname: string;
+  role: 'Student' | 'Author' | 'Admin';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateProfileRequest {
+  firstName?: string;
+  lastName?: string;
+  nickname?: string;
+  email?: string;
+}
