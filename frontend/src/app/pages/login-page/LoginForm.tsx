@@ -24,7 +24,7 @@ export const LoginForm = () => {
     clearError();
     try {
       await login(formData);
-      navigate("/courses"); // или куда нужно после логина
+      navigate("/");
     } catch {
       // Ошибка уже обработана в store
     }
