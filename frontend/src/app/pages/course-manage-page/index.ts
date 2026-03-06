@@ -1,0 +1,1 @@
+export { CourseManagePage } from './CourseManagePage';

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useProfileStore } from '../../../store/profile.store';
+import { useProfileStore } from '../../store/profile.store';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';

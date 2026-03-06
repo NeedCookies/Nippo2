@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useProfileStore } from '../../../store/profile.store';
-import { useAuthStore } from '../../../store/auth.store';
+import { useProfileStore } from '../../store/profile.store';
+import { useAuthStore } from '../../store/auth.store';
 import { ProfileForm } from './ProfileForm';
 import { Button } from '../../../shared/ui/Button';
 import { IconSchool, IconBook, IconPlus, IconArrowRight } from '@tabler/icons-react';

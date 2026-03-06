@@ -7,19 +7,24 @@ export interface CreateCourseRequest {
 export interface UpdateCourseRequest {
   name?: string;
   description?: string;
+  isActive?: boolean;
 }
 
 export interface CreateLearningModuleRequest {
   name: string;
+  moduleOrderNumber: number;
 }
 
 export interface UpdateLearningModuleRequest {
   name?: string;
+  moduleOrderNumber?: number;
+  isActive?: boolean;
 }
 
 export interface CreateLessonRequest {
   name: string;
-  text?: string;
+  text: string;
+  orderNumber: number;
   imageUrls?: string[];
   videoUrls?: string[];
 }
@@ -27,8 +32,10 @@ export interface CreateLessonRequest {
 export interface UpdateLessonRequest {
   name?: string;
   text?: string;
+  orderNumber?: number;
   imageUrls?: string[];
   videoUrls?: string[];
+  isActive?: boolean;
 }
 
 export interface CreateTestModuleRequest {

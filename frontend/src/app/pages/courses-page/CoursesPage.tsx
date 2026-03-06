@@ -1,11 +1,15 @@
 import { useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useCoursesStore } from '../../store/courses.store';
+import { useAuthStore } from '../../store/auth.store';
 import { CourseGrid } from '../../../widgets/course-grid';
 import { SearchBar } from '../../../widgets/search-bar';
-import { IconBook, IconSchool } from '@tabler/icons-react';
+import { Button } from '../../../shared/ui/Button';
+import { IconBook, IconSchool, IconUser } from '@tabler/icons-react';
 
 export function CoursesPage() {
   const { courses, isLoading, error, fetchCourses, setSearchQuery } = useCoursesStore();
+  const { user, logout } = useAuthStore();
 
   useEffect(() => {
     fetchCourses();
@@ -16,6 +20,8 @@ export function CoursesPage() {
     fetchCourses({ search: query, page: 1 });
   }, [fetchCourses, setSearchQuery]);
 
+  const isAuthenticated = !!user;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Header */}
@@ -24,7 +30,7 @@ export function CoursesPage() {
           <div className="py-6">
             {/* Logo and Nav */}
             <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
+              <Link to="/" className="flex items-center gap-3">
                 <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-lg">
                   <IconSchool className="w-6 h-6 text-white" />
                 </div>
@@ -32,21 +38,38 @@ export function CoursesPage() {
                   <h1 className="text-xl font-bold text-gray-900">Nippo2</h1>
                   <p className="text-xs text-gray-500">Платформа обучения</p>
                 </div>
-              </div>
+              </Link>
               <div className="flex items-center gap-4">
-                <a
-                  href="/login"
-                  className="text-gray-600 hover:text-gray-900 font-medium transition-colors"
-                >
-                  Войти
-                </a>
-                <a
-                  href="/register"
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg
-                           hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg"
-                >
-                  Регистрация
-                </a>
+                {isAuthenticated ? (
+                  <>
+                    <Link
+                      to="/profile"
+                      className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors"
+                    >
+                      <IconUser className="w-4 h-4" />
+                      Профиль
+                    </Link>
+                    <Button variant="outline" size="sm" onClick={logout}>
+                      Выйти
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      className="text-gray-600 hover:text-gray-900 font-medium transition-colors"
+                    >
+                      Войти
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg
+                               hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg"
+                    >
+                      Регистрация
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
