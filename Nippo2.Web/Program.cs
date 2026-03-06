@@ -1,8 +1,10 @@
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.OpenApi.Models;
 using Nippo2.Data.Extensions;
 using Nippo2.Data.Helpers;
 using Nippo2.Infrastructure.Extensions;
 using Nippo2.Web.Extensions;
+using Nippo2.Web.Filters;
 
 ConfigurationValidator.ValidateConfiguration();
 
@@ -14,6 +16,26 @@ builder.Services.AddDbContextConfigured(configuration);
 builder.Services.AddDataServices();
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<DebugAuthFilter>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(
+        "AllowFrontend",
+        policy =>
+        {
+            policy
+                .WithOrigins("http://localhost:3000")
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .AllowCredentials()
+                .WithMethods("GET", "PUT", "POST", "DELETE", "PATCH", "OPTIONS");
+        }
+    );
+});
+
+// Отключаем маппинг claim типов для корректной работы с JWT
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 builder.Services.AddInfrastructureServices();
 builder.Services.AddAuthServices(configuration);
@@ -28,12 +50,40 @@ builder.Services.AddSwaggerGen(options =>
             Version = "v1",
         }
     );
+
+    options.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
+        {
+            Description =
+                "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.ApiKey,
+            Scheme = "Bearer",
+        }
+    );
+
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+                },
+                Array.Empty<string>()
+            },
+        }
+    );
 });
 builder.Services.AddEndpointsApiExplorer();
 
 var app = builder.Build();
 
 app.UseDeveloperExceptionPage();
+
+app.UseCors("AllowFrontend");
 
 // app.MapIdentityApi<IdentityUser>();
 app.MapDefaultControllerRoute();

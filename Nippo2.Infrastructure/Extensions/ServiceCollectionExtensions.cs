@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -50,11 +51,13 @@ public static class ServiceCollectionExtensions
                     ValidateAudience = true,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
-                    ValidIssuer = configuration["Jwt:Issuer"],
-                    ValidAudience = configuration["Jwt:Audience"],
+                    ValidIssuer = configuration["Jwt:ValidIssuer"],
+                    ValidAudience = configuration["Jwt:ValidAudience"],
                     IssuerSigningKey = new SymmetricSecurityKey(
                         Encoding.UTF8.GetBytes(configuration["Jwt:IssuerSigningKey"]!)
                     ),
+                    NameClaimType = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
+                    RoleClaimType = "role",
                 };
             });
 
@@ -65,7 +68,8 @@ public static class ServiceCollectionExtensions
                 policy =>
                     policy.RequireAssertion(context =>
                         context.User.HasClaim(c =>
-                            c.Type == "role" && (c.Value == "Student" || c.Value == "Author" || c.Value == "Admin")
+                            (c.Type == "role" || c.Type == ClaimTypes.Role)
+                            && (c.Value == "Student" || c.Value == "Author" || c.Value == "Admin")
                         )
                     )
             );
@@ -74,11 +78,22 @@ public static class ServiceCollectionExtensions
                 "RequireAuthor",
                 policy =>
                     policy.RequireAssertion(context =>
-                        context.User.HasClaim(c => c.Type == "role" && (c.Value == "Author" || c.Value == "Admin"))
+                        context.User.HasClaim(c =>
+                            (c.Type == "role" || c.Type == ClaimTypes.Role)
+                            && (c.Value == "Author" || c.Value == "Admin")
+                        )
                     )
             );
 
-            options.AddPolicy("RequireAdmin", policy => policy.RequireClaim("role", "Admin"));
+            options.AddPolicy(
+                "RequireAdmin",
+                policy =>
+                    policy.RequireAssertion(context =>
+                        context.User.HasClaim(c =>
+                            (c.Type == "role" || c.Type == ClaimTypes.Role) && c.Value == "Admin"
+                        )
+                    )
+            );
         });
 
         return services;

@@ -27,7 +27,7 @@ public class CoursesController : ControllerBase
     /// POST /api/courses/{id}/modules/learning - Create learning module in course.
     /// </summary>
     [HttpPost("{courseId:guid}/modules/learning")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<LearningModule>> CreateLearningModule(
         Guid courseId,
         [FromBody] CreateLearningModuleRequest request
@@ -73,7 +73,7 @@ public class CoursesController : ControllerBase
     /// POST /api/courses/{id}/modules/testing - Create test module in course.
     /// </summary>
     [HttpPost("{id:guid}/modules/testing")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<TestModule>> CreateTestModule(Guid id, [FromBody] CreateTestModuleRequest request)
     {
         var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
@@ -173,7 +173,7 @@ public class CoursesController : ControllerBase
     /// <param name="request">Request which contains all data for create empty course.</param>
     /// <returns>Created course.</returns>
     [HttpPost]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Course>> Create([FromBody] CreateCourseRequest request)
     {
         var userId = GetCurrentUserId();
@@ -218,7 +218,7 @@ public class CoursesController : ControllerBase
     /// <param name="request">Dto that contains updated course info.</param>
     /// <returns>Updated course info.</returns>
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Course>> Update(Guid id, [FromBody] UpdateCourseRequest request)
     {
         var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
@@ -255,7 +255,7 @@ public class CoursesController : ControllerBase
     /// <param name="id">Id of the deleted course.</param>
     /// <returns>Null.</returns>
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> Delete(Guid id)
     {
         var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
@@ -281,7 +281,7 @@ public class CoursesController : ControllerBase
     /// <param name="id">Id of the deleted course.</param>
     /// <returns>Null.</returns>
     [HttpPatch("{id:guid}/restore")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Restore(Guid id)
     {
         var course = await _db.Courses.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == id && !c.IsActive);
@@ -311,18 +311,9 @@ public class CoursesController : ControllerBase
 
     private bool CanUserEditCourse()
     {
-        if (User.IsInRole("Admin"))
-            return true;
-
-        // TODO: Проверка автора после добавления AuthorId
-        // var userId = GetCurrentUserId();
-        // var course = await _db.Courses
-        //     .Where(c => c.Id == courseId && c.AuthorId == userId)
-        //     .Select(c => c.Id)
-        //     .FirstOrDefaultAsync();
-        // return course != Guid.Empty;
-
-        return User.IsInRole("Author");
+        // Проверяем роль через claim напрямую, т.к. User.IsInRole() может не работать с JWT
+        var roleClaim = User.FindFirst("role")?.Value;
+        return roleClaim == "Admin" || roleClaim == "Author";
     }
 
     private static void SetModuleName<T>(T module, string name)
