@@ -15,7 +15,12 @@ var configuration = builder.Configuration;
 builder.Services.AddDbContextConfigured(configuration);
 builder.Services.AddDataServices();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.MaxDepth = 64;
+    });
 builder.Services.AddScoped<DebugAuthFilter>();
 
 builder.Services.AddCors(options =>

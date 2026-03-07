@@ -309,11 +309,10 @@ public class CoursesController : ControllerBase
         return userId;
     }
 
-    private bool CanUserEditCourse()
+    private static bool CanUserEditCourse()
     {
-        // Проверяем роль через claim напрямую, т.к. User.IsInRole() может не работать с JWT
-        var roleClaim = User.FindFirst("role")?.Value;
-        return roleClaim == "Admin" || roleClaim == "Author";
+        // TODO Check in domain that user is author of course
+        return true;
     }
 
     private static void SetModuleName<T>(T module, string name)

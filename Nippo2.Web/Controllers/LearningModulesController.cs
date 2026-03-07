@@ -141,7 +141,7 @@ public class LearningModulesController : ControllerBase
     /// POST /api/courses/{courseId}/learningmodules - Create new learning module.
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<LearningModule>> Create(Guid courseId, [FromBody] CreateLearningModuleRequest request)
     {
         var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
@@ -184,7 +184,7 @@ public class LearningModulesController : ControllerBase
     /// PUT /api/courses/{courseId}/learningmodules/{id} - Update learning module.
     /// </summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<LearningModule>> Update(Guid courseId, Guid id, [FromBody] UpdateLearningModuleRequest request)
     {
         var module = await _db.LearningModules
@@ -217,7 +217,7 @@ public class LearningModulesController : ControllerBase
     /// DELETE /api/courses/{courseId}/learningmodules/{id} - Soft delete learning module.
     /// </summary>
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> Delete(Guid courseId, Guid id)
     {
         var module = await _db.LearningModules
@@ -345,7 +345,7 @@ public class LearningModulesController : ControllerBase
     /// POST /api/courses/{courseId}/learningmodules/{moduleId}/lessons - Create new lesson.
     /// </summary>
     [HttpPost("{moduleId:guid}/lessons")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Lesson>> CreateLesson(Guid courseId, Guid moduleId, [FromBody] CreateLessonRequest request)
     {
         var module = await _db.LearningModules
@@ -397,7 +397,7 @@ public class LearningModulesController : ControllerBase
     /// PUT /api/courses/{courseId}/learningmodules/{moduleId}/lessons/{id} - Update lesson.
     /// </summary>
     [HttpPut("{moduleId:guid}/lessons/{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Lesson>> UpdateLesson(Guid courseId, Guid moduleId, Guid id, [FromBody] UpdateLessonRequest request)
     {
         var lesson = await _db.Lessons
@@ -444,7 +444,7 @@ public class LearningModulesController : ControllerBase
     /// DELETE /api/courses/{courseId}/learningmodules/{moduleId}/lessons/{id} - Soft delete lesson.
     /// </summary>
     [HttpDelete("{moduleId:guid}/lessons/{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> DeleteLesson(Guid courseId, Guid moduleId, Guid id)
     {
         var lesson = await _db.Lessons
@@ -480,14 +480,9 @@ public class LearningModulesController : ControllerBase
         property?.SetValue(module, name);
     }
 
-    private bool CanUserEditCourse()
+    private static bool CanUserEditCourse()
     {
-        if (User.IsInRole("Admin"))
-            return true;
-
-        if (User.IsInRole("Author"))
-            return true;
-
-        return false;
+        // TODO Check in domain that user is author of course
+        return true;
     }
 }

@@ -138,7 +138,7 @@ public class TestModulesController : ControllerBase
     /// POST /api/courses/{courseId}/testmodules - Create new test module.
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<TestModule>> Create(Guid courseId, [FromBody] CreateTestModuleRequest request)
     {
         var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
@@ -185,7 +185,7 @@ public class TestModulesController : ControllerBase
     /// PUT /api/courses/{courseId}/testmodules/{id} - Update test module.
     /// </summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<TestModule>> Update(Guid courseId, Guid id, [FromBody] UpdateTestModuleRequest request)
     {
         var module = await _db.TestModules
@@ -225,7 +225,7 @@ public class TestModulesController : ControllerBase
     /// DELETE /api/courses/{courseId}/testmodules/{id} - Soft delete test module.
     /// </summary>
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> Delete(Guid courseId, Guid id)
     {
         var module = await _db.TestModules
@@ -299,7 +299,7 @@ public class TestModulesController : ControllerBase
     /// GET /api/courses/{courseId}/testmodules/{moduleId}/questions/{id} - Get question by id (full info with right answer).
     /// </summary>
     [HttpGet("{moduleId:guid}/questions/{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Question>> GetQuestionById(Guid courseId, Guid moduleId, Guid id)
     {
         var question = await _db.Questions
@@ -317,7 +317,7 @@ public class TestModulesController : ControllerBase
     /// POST /api/courses/{courseId}/testmodules/{moduleId}/questions - Create new question.
     /// </summary>
     [HttpPost("{moduleId:guid}/questions")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Question>> CreateQuestion(Guid courseId, Guid moduleId, [FromBody] CreateQuestionRequest request)
     {
         var module = await _db.TestModules
@@ -362,7 +362,7 @@ public class TestModulesController : ControllerBase
     /// PUT /api/courses/{courseId}/testmodules/{moduleId}/questions/{id} - Update question.
     /// </summary>
     [HttpPut("{moduleId:guid}/questions/{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Question>> UpdateQuestion(Guid courseId, Guid moduleId, Guid id, [FromBody] UpdateQuestionRequest request)
     {
         var question = await _db.Questions
@@ -400,7 +400,7 @@ public class TestModulesController : ControllerBase
     /// DELETE /api/courses/{courseId}/testmodules/{moduleId}/questions/{id} - Soft delete question.
     /// </summary>
     [HttpDelete("{moduleId:guid}/questions/{id:guid}")]
-    [Authorize(Roles = "Author,Admin")]
+    [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> DeleteQuestion(Guid courseId, Guid moduleId, Guid id)
     {
         var question = await _db.Questions
