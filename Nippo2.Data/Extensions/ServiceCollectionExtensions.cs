@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nippo2.Data.Helpers;
+using Nippo2.Data.Repositories;
 
 namespace Nippo2.Data.Extensions;
 
@@ -7,6 +8,6 @@ public static class ServiceCollectionExtension
 {
     public static void AddDataServices(this IServiceCollection services)
     {
-        services.AddScoped<SeedDataInitializer>();
+        services.AddScoped<SeedDataInitializer>().AddScoped<ICourseRepository, CourseRepository>();
     }
 }

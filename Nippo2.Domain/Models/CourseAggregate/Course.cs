@@ -120,8 +120,20 @@ public class Course : BaseEntity
         if (_modulesOrder.TryGetValue(module.Id, out var _))
             throw new ArgumentException($"Module {module.Name} already in course");
 
-        _modulesOrder.Add(module.Id, _modules.Count - 1);
+        _modulesOrder.Add(module.Id, _modules.Count);
         _modules.Add(module);
         module.CourseId = Id;
+    }
+
+    /// <summary>
+    /// Internal method for loading modules from repository.
+    /// Only accessible within the same assembly or assemblies with InternalsVisibleTo.
+    /// </summary>
+    /// <param name="modules">Course modules from store.</param>
+    internal void LoadModules(IEnumerable<ModuleBase> modules)
+    {
+        var modulesList = modules.ToList();
+        _modules = modulesList;
+        _modulesOrder = modulesList.Select((m, index) => new KeyValuePair<Guid, int>(m.Id, index)).ToDictionary();
     }
 }
