@@ -2,8 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Nippo2.Data;
+using Nippo2.Data.Repositories;
 using Nippo2.Domain.Models.User;
 
 namespace Nippo2.Web.Controllers;
@@ -14,15 +14,19 @@ namespace Nippo2.Web.Controllers;
 public class ProfileController : ControllerBase
 {
     private readonly UserManager<AppUser> _userManager;
+    private readonly ICourseRepository _courseRepository;
     private readonly AppDbContext _db;
     private readonly ILogger<ProfileController> _logger;
 
     public ProfileController(
         UserManager<AppUser> userManager,
+        ICourseRepository courseRepository,
         AppDbContext db,
-        ILogger<ProfileController> logger)
+        ILogger<ProfileController> logger
+    )
     {
         _userManager = userManager;
+        _courseRepository = courseRepository;
         _db = db;
         _logger = logger;
     }
@@ -39,17 +43,19 @@ public class ProfileController : ControllerBase
         if (user == null)
             return NotFound("Пользователь не найден");
 
-        return Ok(new ProfileResponse
-        {
-            Id = user.Id,
-            Email = user.Email!,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Nickname = user.Nickname,
-            Role = user.Role.ToString(),
-            CreatedAt = user.CreatedAt,
-            UpdatedAt = user.UpdatedAt,
-        });
+        return Ok(
+            new ProfileResponse
+            {
+                Id = user.Id,
+                Email = user.Email!,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Nickname = user.Nickname,
+                Role = user.Role.ToString(),
+                CreatedAt = user.CreatedAt,
+                UpdatedAt = user.UpdatedAt,
+            }
+        );
     }
 
     /// <summary>
@@ -99,17 +105,19 @@ public class ProfileController : ControllerBase
 
             _logger.LogInformation("Профиль пользователя {UserId} обновлён", userId);
 
-            return Ok(new ProfileResponse
-            {
-                Id = user.Id,
-                Email = user.Email!,
-                FirstName = user.FirstName,
-                LastName = user.LastName,
-                Nickname = user.Nickname,
-                Role = user.Role.ToString(),
-                CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt,
-            });
+            return Ok(
+                new ProfileResponse
+                {
+                    Id = user.Id,
+                    Email = user.Email!,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Nickname = user.Nickname,
+                    Role = user.Role.ToString(),
+                    CreatedAt = user.CreatedAt,
+                    UpdatedAt = user.UpdatedAt,
+                }
+            );
         }
         catch (Exception ex)
         {
@@ -125,33 +133,26 @@ public class ProfileController : ControllerBase
     [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<IEnumerable<CourseResponse>>> GetAuthorCourses()
     {
-        // TODO Get by Author Id
         var userId = GetCurrentUserId();
 
-        var courses = await _db.Courses
-            .Include(c => c.Modules)
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.Name)
-            .ToListAsync();
+        var courses = await _courseRepository.GetAuthorCoursesAsync(userId);
 
         var response = courses.Select(c => new CourseResponse
         {
             Id = c.Id,
             Name = c.Name,
             Description = c.Description,
-            CreatedAt = DateTime.UtcNow, // TODO
-            UpdatedAt = DateTime.UtcNow,
+            CreatedAt = c.CreatedAt,
+            UpdatedAt = c.UpdatedAt,
             IsActive = c.IsActive,
-            Modules = c.Modules
-                .OrderBy(m => m.ModuleOrderNumber)
+            Modules = c
+                .Modules.OrderBy(m => m.ModuleOrderNumber)
                 .Select(m => new ModuleResponse
                 {
                     Id = m.Id,
                     Name = m.Name,
                     ModuleOrderNumber = m.ModuleOrderNumber,
                     IsActive = m.IsActive,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow,
                 })
                 .ToList(),
         });
@@ -210,7 +211,7 @@ public class CourseResponse
 
     public DateTime CreatedAt { get; set; }
 
-    public DateTime UpdatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 
     public bool IsActive { get; set; }
 

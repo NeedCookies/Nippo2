@@ -1,16 +1,17 @@
+using Nippo2.Domain.Models.User;
+
 namespace Nippo2.Domain.Models.CourseAggregate;
 
 public class Course : BaseEntity
 {
-    public Course(string name, string description)
+    public Course(string name, string description, Guid authorId)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentNullException(name);
-        if (string.IsNullOrWhiteSpace(description))
-            throw new ArgumentNullException(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
 
         Name = name;
         Description = description;
+        AuthorId = authorId;
 
         _modulesOrder = new();
     }
@@ -21,6 +22,10 @@ public class Course : BaseEntity
     public string Name { get; set; } = null!;
 
     public string Description { get; private set; } = null!;
+
+    public Guid AuthorId { get; private set; }
+
+    public AppUser Author { get; private set; } = null!;
 
     public IReadOnlyCollection<ModuleBase> Modules => _modules.OrderBy(c => _modulesOrder[c.Id]).ToList();
 
@@ -124,6 +129,13 @@ public class Course : BaseEntity
         _modules.Add(module);
         module.CourseId = Id;
     }
+
+    /// <summary>
+    /// Checks if the specified user is the author of this course.
+    /// </summary>
+    /// <param name="userId">User ID to check.</param>
+    /// <returns>True if user is the author, false otherwise.</returns>
+    public bool IsAuthor(Guid userId) => AuthorId == userId;
 
     /// <summary>
     /// Internal method for loading modules from repository.

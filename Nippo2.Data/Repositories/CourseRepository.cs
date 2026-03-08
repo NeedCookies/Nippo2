@@ -8,16 +8,31 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
     public CourseRepository(AppDbContext db)
         : base(db) { }
 
-    public async Task<IEnumerable<Course>> GetCoursesWithModulesAsync()
+    public async Task<IEnumerable<Course>> GetCoursesWithModulesAsync(
+        int page = 1,
+        int pageSize = 20,
+        string? search = null
+    )
     {
-        var courses = await _dbSet.Where(c => c.IsActive).OrderBy(c => c.Name).ToListAsync();
+        var query = _dbSet.Where(c => c.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(c => c.Name.Contains(search) || c.Description.Contains(search));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var courses = await query.OrderBy(c => c.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+
+        if (courses.Count == 0)
+            return courses;
 
         var courseIds = courses.Select(c => c.Id).ToList();
 
         var learningModules = await _db
             .LearningModules.Where(m => courseIds.Contains(m.CourseId) && m.IsActive)
             .ToListAsync();
-        Console.WriteLine(learningModules.Count);
 
         var testModules = await _db.TestModules.Where(m => courseIds.Contains(m.CourseId) && m.IsActive).ToListAsync();
 
@@ -27,6 +42,18 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
         }
 
         return courses;
+    }
+
+    public async Task<int> GetCoursesCountAsync(string? search = null)
+    {
+        var query = _dbSet.Where(c => c.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(c => c.Name.Contains(search) || c.Description.Contains(search));
+        }
+
+        return await query.CountAsync();
     }
 
     public async Task<Course?> GetCourseWithModulesByIdAsync(Guid id)
@@ -47,7 +74,7 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
 
     public async Task<IEnumerable<Course>> GetAuthorCoursesAsync(Guid authorId)
     {
-        var courses = await _dbSet.Where(c => c.IsActive).OrderBy(c => c.Name).ToListAsync();
+        var courses = await _dbSet.Where(c => c.IsActive && c.AuthorId == authorId).OrderBy(c => c.Name).ToListAsync();
 
         var courseIds = courses.Select(c => c.Id).ToList();
 
@@ -62,9 +89,23 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
             LoadModulesIntoCourse(course, learningModules, testModules);
         }
 
-        Console.WriteLine(courses.Where(c => c.Modules.Count > 0).Count());
-
         return courses;
+    }
+
+    public async Task<Course?> GetCourseWithModulesByIdAsync(Guid id, Guid authorId)
+    {
+        var course = await _dbSet.FirstOrDefaultAsync(c => c.Id == id && c.IsActive && c.AuthorId == authorId);
+
+        if (course == null)
+            return null;
+
+        var learningModules = await _db.LearningModules.Where(m => m.CourseId == id && m.IsActive).ToListAsync();
+
+        var testModules = await _db.TestModules.Where(m => m.CourseId == id && m.IsActive).ToListAsync();
+
+        LoadModulesIntoCourse(course, learningModules, testModules);
+
+        return course;
     }
 
     public override void Update(Course entity)

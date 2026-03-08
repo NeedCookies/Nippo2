@@ -23,6 +23,8 @@ public static class ModelBuilderExtension
 
             entity.Ignore(c => c.Modules);
 
+            entity.HasOne(c => c.Author).WithOne().HasForeignKey<Course>(c => c.AuthorId);
+
             entity.Metadata.FindNavigation(nameof(Course.Modules))?.SetPropertyAccessMode(PropertyAccessMode.Field);
 
             entity

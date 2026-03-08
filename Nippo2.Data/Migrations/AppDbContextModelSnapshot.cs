@@ -269,6 +269,10 @@ namespace Nippo2.Data.Migrations
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
 
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("varchar(36)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
@@ -282,6 +286,9 @@ namespace Nippo2.Data.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("ModuleOrder");
+
+                    b.HasIndex("AuthorId")
+                        .IsUnique();
 
                     b.ToTable("Courses");
                 });
@@ -427,6 +434,17 @@ namespace Nippo2.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Course", b =>
+                {
+                    b.HasOne("Nippo2.Domain.Models.User.AppUser", "Author")
+                        .WithOne()
+                        .HasForeignKey("Nippo2.Domain.Models.CourseAggregate.Course", "AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Lesson", b =>

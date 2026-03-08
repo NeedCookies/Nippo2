@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nippo2.Application.DTOs.Course;
 using Nippo2.Data;
+using Nippo2.Data.Repositories;
 using Nippo2.Domain.Models.CourseAggregate;
 
 namespace Nippo2.Web.Controllers;
@@ -14,11 +15,13 @@ namespace Nippo2.Web.Controllers;
 [Authorize]
 public class CoursesController : ControllerBase
 {
+    private readonly ICourseRepository _courseRepository;
     private readonly AppDbContext _db;
     private readonly ILogger<CoursesController> _logger;
 
-    public CoursesController(AppDbContext db, ILogger<CoursesController> logger)
+    public CoursesController(ICourseRepository courseRepository, AppDbContext db, ILogger<CoursesController> logger)
     {
+        _courseRepository = courseRepository;
         _db = db;
         _logger = logger;
     }
@@ -131,14 +134,8 @@ public class CoursesController : ControllerBase
         [FromQuery] string? search = null
     )
     {
-        var baseQuery = _db.Courses.Where(c => c.IsActive).AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(search))
-            baseQuery = baseQuery.Where(c => c.Name.Contains(search) || c.Description.Contains(search));
-
-        var totalCount = await baseQuery.CountAsync();
-
-        var courses = await baseQuery.OrderBy(c => c.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var courses = await _courseRepository.GetCoursesWithModulesAsync(page, pageSize, search);
+        var totalCount = await _courseRepository.GetCoursesCountAsync(search);
 
         Response.Headers.Append("X-Total-Count", totalCount.ToString(CultureInfo.InvariantCulture));
         Response.Headers.Append("X-Page", page.ToString(CultureInfo.InvariantCulture));
@@ -156,10 +153,7 @@ public class CoursesController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<Course>> GetById(Guid id)
     {
-        var course = await _db
-            .Courses.Include(c => c.Modules)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id);
 
         if (course == null)
             return NotFound($"Курс с ID {id} не найден");
@@ -184,10 +178,7 @@ public class CoursesController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Description))
             return BadRequest("Описание курса обязательно");
 
-        var course = new Course(request.Name, request.Description);
-
-        // TODO: Добавить AuthorId в модель Course
-        // course.AuthorId = userId;
+        var course = new Course(request.Name, request.Description, userId);
 
         _db.Courses.Add(course);
 
@@ -221,13 +212,11 @@ public class CoursesController : ControllerBase
     [Authorize(Policy = "RequireAuthor")]
     public async Task<ActionResult<Course>> Update(Guid id, [FromBody] UpdateCourseRequest request)
     {
-        var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
 
         if (course == null)
-            return NotFound($"Курс с ID {id} не найден");
-
-        if (!CanUserEditCourse()) // TODO need to check by course id.
-            return Forbid();
+            return NotFound($"Курс с ID {id} не найден или у вас нет прав на редактирование");
 
         if (!string.IsNullOrWhiteSpace(request.Name))
             course.ChangeName(request.Name);
@@ -239,7 +228,7 @@ public class CoursesController : ControllerBase
         {
             await _db.SaveChangesAsync();
 
-            _logger.LogInformation("Курс {CourseId} обновлён пользователем {UserId}", course.Id, GetCurrentUserId());
+            _logger.LogInformation("Курс {CourseId} обновлён пользователем {UserId}", course.Id, userId);
 
             return Ok(course);
         }
@@ -258,13 +247,11 @@ public class CoursesController : ControllerBase
     [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
 
         if (course == null)
-            return NotFound($"Курс с ID {id} не найден");
-
-        if (!CanUserEditCourse())
-            return Forbid();
+            return NotFound($"Курс с ID {id} не найден или у вас нет прав на удаление");
 
         course.Remove(); // IsActive = false
 
