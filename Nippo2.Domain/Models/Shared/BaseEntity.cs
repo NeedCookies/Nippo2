@@ -10,11 +10,16 @@ public abstract class BaseEntity
     {
         Id = Guid.NewGuid();
         IsActive = true;
+        CreatedAt = DateTime.UtcNow;
     }
 
     public Guid Id { get; }
 
     public bool IsActive { get; private set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
 
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 

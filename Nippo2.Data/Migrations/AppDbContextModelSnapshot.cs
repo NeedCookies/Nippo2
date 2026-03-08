@@ -161,8 +161,14 @@ namespace Nippo2.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -277,7 +283,7 @@ namespace Nippo2.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("ModuleOrder");
 
-                    b.ToTable("Courses", (string)null);
+                    b.ToTable("Courses");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Lesson", b =>
@@ -305,7 +311,7 @@ namespace Nippo2.Data.Migrations
 
                     b.HasIndex("LearningModuleId");
 
-                    b.ToTable("Lessons", (string)null);
+                    b.ToTable("Lessons");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.ModuleBase", b =>
@@ -352,14 +358,14 @@ namespace Nippo2.Data.Migrations
 
                     b.HasIndex("TestModuleId");
 
-                    b.ToTable("Questions", (string)null);
+                    b.ToTable("Questions");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LearningModule", b =>
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.ModuleBase");
 
-                    b.ToTable("LearningModules", (string)null);
+                    b.ToTable("LearningModules");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.TestModule", b =>
@@ -369,7 +375,7 @@ namespace Nippo2.Data.Migrations
                     b.Property<int>("MaxAttempts")
                         .HasColumnType("integer");
 
-                    b.ToTable("TestModules", (string)null);
+                    b.ToTable("TestModules");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
