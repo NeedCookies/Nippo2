@@ -1,10 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Nippo2.Application.DTOs.Course;
-using Nippo2.Data;
+using Nippo2.Data.Repositories;
+using Nippo2.Domain.DTOs.Course;
 using Nippo2.Domain.Models.CourseAggregate;
+using Nippo2.Web.DTOs.Course;
 
 namespace Nippo2.Web.Controllers;
 
@@ -13,12 +13,18 @@ namespace Nippo2.Web.Controllers;
 [Authorize]
 public class LearningModulesController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly ILearningModuleRepository _learningModuleRepository;
+    private readonly ICourseRepository _courseRepository;
     private readonly ILogger<LearningModulesController> _logger;
 
-    public LearningModulesController(AppDbContext db, ILogger<LearningModulesController> logger)
+    public LearningModulesController(
+        ILearningModuleRepository learningModuleRepository,
+        ICourseRepository courseRepository,
+        ILogger<LearningModulesController> logger
+    )
     {
-        _db = db;
+        _learningModuleRepository = learningModuleRepository;
+        _courseRepository = courseRepository;
         _logger = logger;
     }
 
@@ -28,13 +34,9 @@ public class LearningModulesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<LearningModuleDto>>> GetAll(Guid courseId)
     {
-        var course = await _db.Courses.Include(c => c.Modules).FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
+        var modules = await _learningModuleRepository.GetByCourseIdWithLessonsAsync(courseId);
 
-        if (course == null)
-            return NotFound($"Курс с ID {courseId} не найден");
-
-        var learningModules = course
-            .Modules.OfType<LearningModule>()
+        var learningModules = modules
             .OrderBy(m => m.ModuleOrderNumber)
             .Select(m => new LearningModuleDto(
                 m.Id,
@@ -61,20 +63,11 @@ public class LearningModulesController : ControllerBase
     [HttpGet("public")]
     public async Task<ActionResult<IEnumerable<PublicLearningModuleDto>>> GetAllPublic(Guid courseId)
     {
-        var course = await _db.Courses.Include(c => c.Modules).FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
+        var modules = await _learningModuleRepository.GetByCourseIdAsync(courseId);
 
-        if (course == null)
-            return NotFound($"Курс с ID {courseId} не найден");
-
-        var learningModules = course
-            .Modules.OfType<LearningModule>()
+        var learningModules = modules
             .OrderBy(m => m.ModuleOrderNumber)
-            .Select(m => new PublicLearningModuleDto(
-                m.Id,
-                m.Name,
-                m.ModuleOrderNumber,
-                m.Lessons.Count
-            ));
+            .Select(m => new PublicLearningModuleDto(m.Id, m.Name, m.ModuleOrderNumber, m.Lessons.Count));
 
         return Ok(learningModules);
     }
@@ -85,12 +78,9 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<LearningModuleDto>> GetById(Guid courseId, Guid id)
     {
-        var module = await _db
-            .LearningModules.Include(m => m.Lessons)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == id && m.CourseId == courseId && m.IsActive);
+        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(id);
 
-        if (module == null)
+        if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {id} не найден");
 
         var moduleDto = new LearningModuleDto(
@@ -119,12 +109,9 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{id:guid}/public")]
     public async Task<ActionResult<PublicLearningModuleDto>> GetByIdPublic(Guid courseId, Guid id)
     {
-        var module = await _db
-            .LearningModules.Include(m => m.Lessons)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == id && m.CourseId == courseId && m.IsActive);
+        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(id);
 
-        if (module == null)
+        if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {id} не найден");
 
         var moduleDto = new PublicLearningModuleDto(
@@ -142,42 +129,36 @@ public class LearningModulesController : ControllerBase
     /// </summary>
     [HttpPost]
     [Authorize(Policy = "RequireAuthor")]
-    public async Task<ActionResult<LearningModule>> Create(Guid courseId, [FromBody] CreateLearningModuleRequest request)
+    public async Task<ActionResult<LearningModule>> Create(
+        Guid courseId,
+        [FromBody] CreateLearningModuleRequest request
+    )
     {
-        var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
-        if (course == null)
-            return NotFound($"Курс с ID {courseId} не найден");
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
 
-        if (!CanUserEditCourse())
-            return Forbid();
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на редактирование");
 
         if (string.IsNullOrWhiteSpace(request.Name))
             return BadRequest("Название модуля обязательно");
 
-        var module = new LearningModule(course);
-        SetModuleName(module, request.Name);
+        var module = new LearningModule(course, request);
         course.AddModuleToCourse(module);
 
-        _db.LearningModules.Add(module);
+        await _courseRepository.SaveChangesAsync();
+        await _learningModuleRepository.AddAsync(module);
+        await _learningModuleRepository.SaveChangesAsync();
 
-        try
-        {
-            await _db.SaveChangesAsync();
-            _logger.LogInformation(
-                "Учебный модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
-                module.Id,
-                module.Name,
-                courseId,
-                GetCurrentUserId()
-            );
+        _logger.LogInformation(
+            "Учебный модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
+            module.Id,
+            module.Name,
+            courseId,
+            userId
+        );
 
-            return CreatedAtAction(nameof(GetById), new { courseId, id = module.Id }, module);
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.LogError(ex, "Ошибка при создании учебного модуля");
-            return StatusCode(500, "Ошибка при сохранении учебного модуля");
-        }
+        return CreatedAtAction(nameof(GetById), new { courseId, id = module.Id }, module);
     }
 
     /// <summary>
@@ -185,32 +166,31 @@ public class LearningModulesController : ControllerBase
     /// </summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "RequireAuthor")]
-    public async Task<ActionResult<LearningModule>> Update(Guid courseId, Guid id, [FromBody] UpdateLearningModuleRequest request)
+    public async Task<ActionResult<LearningModule>> Update(
+        Guid courseId,
+        Guid id,
+        [FromBody] UpdateLearningModuleRequest request
+    )
     {
-        var module = await _db.LearningModules
-            .Include(m => m.Course)
-            .FirstOrDefaultAsync(m => m.Id == id && m.CourseId == courseId && m.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на редактирование");
+
+        var module = course.Modules.OfType<LearningModule>().FirstOrDefault(m => m.Id == id);
 
         if (module == null)
             return NotFound($"Учебный модуль с ID {id} не найден");
 
-        if (!CanUserEditCourse())
-            return Forbid();
+        module.UpdateInfo(request);
 
-        if (!string.IsNullOrWhiteSpace(request.Name))
-            SetModuleName(module, request.Name);
+        _learningModuleRepository.Update(module);
+        await _learningModuleRepository.SaveChangesAsync();
 
-        try
-        {
-            await _db.SaveChangesAsync();
-            _logger.LogInformation("Учебный модуль {ModuleId} обновлён пользователем {UserId}", module.Id, GetCurrentUserId());
+        _logger.LogInformation("Учебный модуль {ModuleId} обновлён пользователем {UserId}", module.Id, userId);
 
-            return Ok(module);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Conflict("Учебный модуль был изменён другим пользователем");
-        }
+        return Ok(module);
     }
 
     /// <summary>
@@ -220,19 +200,22 @@ public class LearningModulesController : ControllerBase
     [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> Delete(Guid courseId, Guid id)
     {
-        var module = await _db.LearningModules
-            .FirstOrDefaultAsync(m => m.Id == id && m.CourseId == courseId && m.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на редактирование");
+
+        var module = course.Modules.OfType<LearningModule>().FirstOrDefault(m => m.Id == id);
 
         if (module == null)
             return NotFound($"Учебный модуль с ID {id} не найден");
 
-        if (!CanUserEditCourse())
-            return Forbid();
-
         module.Remove();
-        await _db.SaveChangesAsync();
+        _learningModuleRepository.Update(module);
+        await _learningModuleRepository.SaveChangesAsync();
 
-        _logger.LogInformation("Учебный модуль {ModuleId} удалён пользователем {UserId}", module.Id, GetCurrentUserId());
+        _logger.LogInformation("Учебный модуль {ModuleId} удалён пользователем {UserId}", module.Id, userId);
 
         return NoContent();
     }
@@ -243,16 +226,13 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons")]
     public async Task<ActionResult<IEnumerable<LessonDto>>> GetLessons(Guid courseId, Guid moduleId)
     {
-        var module = await _db.LearningModules
-            .Include(m => m.Lessons)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == moduleId && m.CourseId == courseId && m.IsActive);
+        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
 
-        if (module == null)
+        if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
 
-        var lessons = module.Lessons
-            .OrderBy(l => l.OrderNumber)
+        var lessons = module
+            .Lessons.OrderBy(l => l.OrderNumber)
             .Select(l => new LessonDto(
                 l.Id,
                 l.Name,
@@ -271,16 +251,13 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons/public")]
     public async Task<ActionResult<IEnumerable<PublicLessonPreviewDto>>> GetLessonsPublic(Guid courseId, Guid moduleId)
     {
-        var module = await _db.LearningModules
-            .Include(m => m.Lessons)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == moduleId && m.CourseId == courseId && m.IsActive);
+        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
 
-        if (module == null)
+        if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
 
-        var lessons = module.Lessons
-            .OrderBy(l => l.OrderNumber)
+        var lessons = module
+            .Lessons.OrderBy(l => l.OrderNumber)
             .Select(l => new PublicLessonPreviewDto(
                 l.Id,
                 l.Name,
@@ -297,10 +274,12 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons/{id:guid}")]
     public async Task<ActionResult<LessonDto>> GetLessonById(Guid courseId, Guid moduleId, Guid id)
     {
-        var lesson = await _db.Lessons
-            .Include(l => l.LearningModule)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(l => l.Id == id && l.LearningModuleId == moduleId && l.IsActive);
+        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
+
+        if (module == null || module.CourseId != courseId)
+            return NotFound($"Учебный модуль с ID {moduleId} не найден");
+
+        var lesson = module.Lessons.FirstOrDefault(l => l.Id == id);
 
         if (lesson == null)
             return NotFound($"Урок с ID {id} не найден");
@@ -323,10 +302,12 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons/{id:guid}/public")]
     public async Task<ActionResult<PublicLessonPreviewDto>> GetLessonByIdPublic(Guid courseId, Guid moduleId, Guid id)
     {
-        var lesson = await _db.Lessons
-            .Include(l => l.LearningModule)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(l => l.Id == id && l.LearningModuleId == moduleId && l.IsActive);
+        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
+
+        if (module == null || module.CourseId != courseId)
+            return NotFound($"Учебный модуль с ID {moduleId} не найден");
+
+        var lesson = module.Lessons.FirstOrDefault(l => l.Id == id);
 
         if (lesson == null)
             return NotFound($"Урок с ID {id} не найден");
@@ -346,24 +327,27 @@ public class LearningModulesController : ControllerBase
     /// </summary>
     [HttpPost("{moduleId:guid}/lessons")]
     [Authorize(Policy = "RequireAuthor")]
-    public async Task<ActionResult<Lesson>> CreateLesson(Guid courseId, Guid moduleId, [FromBody] CreateLessonRequest request)
+    public async Task<ActionResult<Lesson>> CreateLesson(
+        Guid courseId,
+        Guid moduleId,
+        [FromBody] CreateLessonRequest request
+    )
     {
-        var module = await _db.LearningModules
-            .FirstOrDefaultAsync(m => m.Id == moduleId && m.CourseId == courseId && m.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на редактирование");
+
+        var module = course.Modules.OfType<LearningModule>().FirstOrDefault(m => m.Id == moduleId);
 
         if (module == null)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
 
-        if (!CanUserEditCourse())
-            return Forbid();
-
         if (string.IsNullOrWhiteSpace(request.Name))
             return BadRequest("Название урока обязательно");
 
-        var lesson = new Lesson(request.Name, module)
-        {
-            Text = request.Text ?? string.Empty,
-        };
+        var lesson = new Lesson(request.Name, module) { Text = request.Text ?? string.Empty };
 
         if (request.ImageUrls != null)
             lesson.ImageUrls.AddRange(request.ImageUrls);
@@ -371,26 +355,27 @@ public class LearningModulesController : ControllerBase
         if (request.VideoUrls != null)
             lesson.VideoUrls.AddRange(request.VideoUrls);
 
-        _db.Lessons.Add(lesson);
+        module.Lessons.Add(lesson);
+        await _learningModuleRepository.SaveChangesAsync();
 
-        try
-        {
-            await _db.SaveChangesAsync();
-            _logger.LogInformation(
-                "Урок {LessonId} '{LessonName}' создан в модуле {ModuleId} пользователем {UserId}",
-                lesson.Id,
-                lesson.Name,
+        _logger.LogInformation(
+            "Урок {LessonId} '{LessonName}' создан в модуле {ModuleId} пользователем {UserId}",
+            lesson.Id,
+            lesson.Name,
+            moduleId,
+            userId
+        );
+
+        return CreatedAtAction(
+            nameof(GetLessonById),
+            new
+            {
+                courseId,
                 moduleId,
-                GetCurrentUserId()
-            );
-
-            return CreatedAtAction(nameof(GetLessonById), new { courseId, moduleId, id = lesson.Id }, lesson);
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.LogError(ex, "Ошибка при создании урока");
-            return StatusCode(500, "Ошибка при сохранении урока");
-        }
+                id = lesson.Id,
+            },
+            lesson
+        );
     }
 
     /// <summary>
@@ -398,16 +383,28 @@ public class LearningModulesController : ControllerBase
     /// </summary>
     [HttpPut("{moduleId:guid}/lessons/{id:guid}")]
     [Authorize(Policy = "RequireAuthor")]
-    public async Task<ActionResult<Lesson>> UpdateLesson(Guid courseId, Guid moduleId, Guid id, [FromBody] UpdateLessonRequest request)
+    public async Task<ActionResult<Lesson>> UpdateLesson(
+        Guid courseId,
+        Guid moduleId,
+        Guid id,
+        [FromBody] UpdateLessonRequest request
+    )
     {
-        var lesson = await _db.Lessons
-            .FirstOrDefaultAsync(l => l.Id == id && l.LearningModuleId == moduleId && l.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на редактирование");
+
+        var module = course.Modules.OfType<LearningModule>().FirstOrDefault(m => m.Id == moduleId);
+
+        if (module == null)
+            return NotFound($"Учебный модуль с ID {moduleId} не найден");
+
+        var lesson = module.Lessons.FirstOrDefault(l => l.Id == id);
 
         if (lesson == null)
             return NotFound($"Урок с ID {id} не найден");
-
-        if (!CanUserEditCourse())
-            return Forbid();
 
         if (!string.IsNullOrWhiteSpace(request.Name))
             lesson.Name = request.Name;
@@ -427,17 +424,11 @@ public class LearningModulesController : ControllerBase
             lesson.VideoUrls.AddRange(request.VideoUrls);
         }
 
-        try
-        {
-            await _db.SaveChangesAsync();
-            _logger.LogInformation("Урок {LessonId} обновлён пользователем {UserId}", lesson.Id, GetCurrentUserId());
+        await _learningModuleRepository.SaveChangesAsync();
 
-            return Ok(lesson);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Conflict("Урок был изменён другим пользователем");
-        }
+        _logger.LogInformation("Урок {LessonId} обновлён пользователем {UserId}", lesson.Id, userId);
+
+        return Ok(lesson);
     }
 
     /// <summary>
@@ -447,19 +438,26 @@ public class LearningModulesController : ControllerBase
     [Authorize(Policy = "RequireAuthor")]
     public async Task<IActionResult> DeleteLesson(Guid courseId, Guid moduleId, Guid id)
     {
-        var lesson = await _db.Lessons
-            .FirstOrDefaultAsync(l => l.Id == id && l.LearningModuleId == moduleId && l.IsActive);
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на редактирование");
+
+        var module = course.Modules.OfType<LearningModule>().FirstOrDefault(m => m.Id == moduleId);
+
+        if (module == null)
+            return NotFound($"Учебный модуль с ID {moduleId} не найден");
+
+        var lesson = module.Lessons.FirstOrDefault(l => l.Id == id);
 
         if (lesson == null)
             return NotFound($"Урок с ID {id} не найден");
 
-        if (!CanUserEditCourse())
-            return Forbid();
-
         lesson.Remove();
-        await _db.SaveChangesAsync();
+        await _learningModuleRepository.SaveChangesAsync();
 
-        _logger.LogInformation("Урок {LessonId} удалён пользователем {UserId}", lesson.Id, GetCurrentUserId());
+        _logger.LogInformation("Урок {LessonId} удалён пользователем {UserId}", lesson.Id, userId);
 
         return NoContent();
     }
@@ -472,17 +470,5 @@ public class LearningModulesController : ControllerBase
             throw new UnauthorizedAccessException("Неверный ID пользователя");
 
         return userId;
-    }
-
-    private static void SetModuleName(LearningModule module, string name)
-    {
-        var property = typeof(ModuleBase).GetProperty(nameof(ModuleBase.Name));
-        property?.SetValue(module, name);
-    }
-
-    private static bool CanUserEditCourse()
-    {
-        // TODO Check in domain that user is author of course
-        return true;
     }
 }

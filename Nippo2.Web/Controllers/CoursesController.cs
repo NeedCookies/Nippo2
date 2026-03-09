@@ -3,10 +3,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Nippo2.Application.DTOs.Course;
 using Nippo2.Data;
 using Nippo2.Data.Repositories;
 using Nippo2.Domain.Models.CourseAggregate;
+using Nippo2.Web.DTOs.Course;
 
 namespace Nippo2.Web.Controllers;
 
@@ -24,99 +24,6 @@ public class CoursesController : ControllerBase
         _courseRepository = courseRepository;
         _db = db;
         _logger = logger;
-    }
-
-    /// <summary>
-    /// POST /api/courses/{id}/modules/learning - Create learning module in course.
-    /// </summary>
-    [HttpPost("{courseId:guid}/modules/learning")]
-    [Authorize(Policy = "RequireAuthor")]
-    public async Task<ActionResult<LearningModule>> CreateLearningModule(
-        Guid courseId,
-        [FromBody] CreateLearningModuleRequest request
-    )
-    {
-        var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
-        if (course == null)
-            return NotFound($"Курс с ID {courseId} не найден");
-
-        if (!CanUserEditCourse())
-            return Forbid();
-
-        if (string.IsNullOrWhiteSpace(request.Name))
-            return BadRequest("Название модуля обязательно");
-
-        var module = new LearningModule(course);
-        SetModuleName(module, request.Name);
-        course.AddModuleToCourse(module);
-
-        _db.LearningModules.Add(module);
-
-        try
-        {
-            await _db.SaveChangesAsync();
-            _logger.LogInformation(
-                "Учебный модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
-                module.Id,
-                module.Name,
-                courseId,
-                GetCurrentUserId()
-            );
-
-            return CreatedAtAction(nameof(GetById), new { courseId }, module);
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.LogError(ex, "Ошибка при создании учебного модуля");
-            return StatusCode(500, "Ошибка при сохранении учебного модуля");
-        }
-    }
-
-    /// <summary>
-    /// POST /api/courses/{id}/modules/testing - Create test module in course.
-    /// </summary>
-    [HttpPost("{id:guid}/modules/testing")]
-    [Authorize(Policy = "RequireAuthor")]
-    public async Task<ActionResult<TestModule>> CreateTestModule(Guid id, [FromBody] CreateTestModuleRequest request)
-    {
-        var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
-        if (course == null)
-            return NotFound($"Курс с ID {id} не найден");
-
-        if (!CanUserEditCourse())
-            return Forbid();
-
-        if (string.IsNullOrWhiteSpace(request.Name))
-            return BadRequest("Название модуля обязательно");
-
-        if (request.MaxAttempts <= 0)
-            return BadRequest("Максимальное количество попыток должно быть больше 0");
-
-        var module = new TestModule(course);
-        SetModuleName(module, request.Name);
-        SetMaxAttempts(module, request.MaxAttempts);
-        course.AddModuleToCourse(module);
-
-        _db.TestModules.Add(module);
-
-        try
-        {
-            await _db.SaveChangesAsync();
-            _logger.LogInformation(
-                "Тестовый модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
-                module.Id,
-                module.Name,
-                id,
-                GetCurrentUserId()
-            );
-
-            return CreatedAtAction(nameof(GetById), new { id }, module);
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.LogError(ex, "Ошибка при создании тестового модуля");
-            return StatusCode(500, "Ошибка при сохранении тестового модуля");
-        }
     }
 
     /// <summary>
@@ -294,24 +201,5 @@ public class CoursesController : ControllerBase
             throw new UnauthorizedAccessException("Неверный ID пользователя");
 
         return userId;
-    }
-
-    private static bool CanUserEditCourse()
-    {
-        // TODO Check in domain that user is author of course
-        return true;
-    }
-
-    private static void SetModuleName<T>(T module, string name)
-        where T : ModuleBase
-    {
-        var property = typeof(ModuleBase).GetProperty(nameof(ModuleBase.Name));
-        property?.SetValue(module, name);
-    }
-
-    private static void SetMaxAttempts(TestModule module, int maxAttempts)
-    {
-        var property = typeof(TestModule).GetProperty(nameof(TestModule.MaxAttempts));
-        property?.SetValue(module, maxAttempts);
     }
 }

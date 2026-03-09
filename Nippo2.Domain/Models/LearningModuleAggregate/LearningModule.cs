@@ -1,3 +1,5 @@
+using Nippo2.Domain.DTOs.Course;
+
 namespace Nippo2.Domain.Models.CourseAggregate;
 
 /// <summary>
@@ -5,10 +7,13 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 /// </summary>
 public class LearningModule : ModuleBase
 {
-    public LearningModule(Course course)
+    public LearningModule(Course course, CreateLearningModuleRequest createRequest)
         : base(course)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(createRequest.Name);
+
         Type = ModuleType.Learning;
+        Name = createRequest.Name;
     }
 
     // Protected constructor for Ef Core
@@ -16,4 +21,12 @@ public class LearningModule : ModuleBase
         : base() { }
 
     public List<Lesson> Lessons { get; protected set; } = [];
+
+    public LearningModule UpdateInfo(UpdateLearningModuleRequest updateRequest)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(updateRequest.Name);
+
+        Name = updateRequest.Name;
+        return this;
+    }
 }
