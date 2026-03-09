@@ -1,4 +1,4 @@
-namespace Nippo2.Application.DTOs.Course;
+namespace Nippo2.Web.DTOs.Course;
 
 /// <summary>
 /// Public course information available to anonymous users (catalog view).

@@ -8,6 +8,10 @@ public static class ServiceCollectionExtension
 {
     public static void AddDataServices(this IServiceCollection services)
     {
-        services.AddScoped<SeedDataInitializer>().AddScoped<ICourseRepository, CourseRepository>();
+        services
+            .AddScoped<SeedDataInitializer>()
+            .AddScoped<ICourseRepository, CourseRepository>()
+            .AddScoped<ILearningModuleRepository, LearningModuleRepository>()
+            .AddScoped<ITestModuleRepository, TestModuleRepository>();
     }
 }

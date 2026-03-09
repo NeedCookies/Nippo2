@@ -1,3 +1,3 @@
-namespace Nippo2.Application.DTOs.Course;
+namespace Nippo2.Web.DTOs.Course;
 
 public sealed record CreateCourseRequest(string Name, string Description);

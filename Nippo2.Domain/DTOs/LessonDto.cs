@@ -1,4 +1,4 @@
-namespace Nippo2.Application.DTOs.Course;
+namespace Nippo2.Domain.DTOs.Course;
 
 public sealed record LessonDto(
     Guid Id,
