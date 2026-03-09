@@ -13,17 +13,14 @@ namespace Nippo2.Web.Controllers;
 [Authorize]
 public class TestModulesController : ControllerBase
 {
-    private readonly ITestModuleRepository _testModuleRepository;
     private readonly ICourseRepository _courseRepository;
     private readonly ILogger<TestModulesController> _logger;
 
     public TestModulesController(
-        ITestModuleRepository testModuleRepository,
         ICourseRepository courseRepository,
         ILogger<TestModulesController> logger
     )
     {
-        _testModuleRepository = testModuleRepository;
         _courseRepository = courseRepository;
         _logger = logger;
     }
@@ -34,7 +31,7 @@ public class TestModulesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TestModuleDto>>> GetAll(Guid courseId)
     {
-        var modules = await _testModuleRepository.GetByCourseIdWithQuestionsAsync(courseId);
+        var modules = await _courseRepository.GetTestModulesByCourseIdWithQuestionsAsync(courseId);
 
         var testModules = modules
             .OrderBy(m => m.ModuleOrderNumber)
@@ -57,7 +54,7 @@ public class TestModulesController : ControllerBase
     [HttpGet("public")]
     public async Task<ActionResult<IEnumerable<PublicTestModuleDto>>> GetAllPublic(Guid courseId)
     {
-        var modules = await _testModuleRepository.GetByCourseIdAsync(courseId);
+        var modules = await _courseRepository.GetTestModulesByCourseIdAsync(courseId);
 
         var testModules = modules
             .OrderBy(m => m.ModuleOrderNumber)
@@ -72,7 +69,7 @@ public class TestModulesController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TestModuleDto>> GetById(Guid courseId, Guid id)
     {
-        var module = await _testModuleRepository.GetByIdWithQuestionsAsync(id);
+        var module = await _courseRepository.GetTestModuleByIdWithQuestionsAsync(id);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Тестовый модуль с ID {id} не найден");
@@ -97,7 +94,7 @@ public class TestModulesController : ControllerBase
     [HttpGet("{id:guid}/public")]
     public async Task<ActionResult<PublicTestModuleDto>> GetByIdPublic(Guid courseId, Guid id)
     {
-        var module = await _testModuleRepository.GetByIdWithQuestionsAsync(id);
+        var module = await _courseRepository.GetTestModuleByIdWithQuestionsAsync(id);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Тестовый модуль с ID {id} не найден");
@@ -135,8 +132,8 @@ public class TestModulesController : ControllerBase
         var module = new TestModule(course, request);
         course.AddModuleToCourse(module);
 
-        await _testModuleRepository.AddAsync(module);
-        await _testModuleRepository.SaveChangesAsync();
+        // TODO add saving
+        // await _courseRepository.AddTestModuleAsyncAsync(module);
 
         _logger.LogInformation(
             "Тестовый модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
@@ -173,8 +170,9 @@ public class TestModulesController : ControllerBase
 
         module.UpdateInfo(request);
 
-        _testModuleRepository.Update(module);
-        await _testModuleRepository.SaveChangesAsync();
+        // TODO add saving
+        // _courseRepository.UpdateAsync(course);
+        // await _courseRepository.SaveChangesAsync();
 
         _logger.LogInformation("Тестовый модуль {ModuleId} обновлён пользователем {UserId}", module.Id, userId);
 
@@ -200,7 +198,9 @@ public class TestModulesController : ControllerBase
             return NotFound($"Тестовый модуль с ID {id} не найден");
 
         module.Remove();
-        await _testModuleRepository.SaveChangesAsync();
+
+        // TODO add saving
+        // await _courseRepository.SaveChangesAsync();
 
         _logger.LogInformation("Тестовый модуль {ModuleId} удалён пользователем {UserId}", module.Id, userId);
 
@@ -213,7 +213,7 @@ public class TestModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/questions")]
     public async Task<ActionResult<IEnumerable<QuestionDto>>> GetQuestions(Guid courseId, Guid moduleId)
     {
-        var module = await _testModuleRepository.GetByIdWithQuestionsAsync(moduleId);
+        var module = await _courseRepository.GetTestModuleByIdWithQuestionsAsync(moduleId);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Тестовый модуль с ID {moduleId} не найден");
@@ -234,7 +234,7 @@ public class TestModulesController : ControllerBase
         Guid moduleId
     )
     {
-        var module = await _testModuleRepository.GetByIdWithQuestionsAsync(moduleId);
+        var module = await _courseRepository.GetTestModuleByIdWithQuestionsAsync(moduleId);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Тестовый модуль с ID {moduleId} не найден");

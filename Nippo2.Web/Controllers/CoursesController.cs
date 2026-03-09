@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Nippo2.Data;
 using Nippo2.Data.Repositories;
 using Nippo2.Domain.Models.CourseAggregate;
 using Nippo2.Web.DTOs.Course;
@@ -16,13 +15,11 @@ namespace Nippo2.Web.Controllers;
 public class CoursesController : ControllerBase
 {
     private readonly ICourseRepository _courseRepository;
-    private readonly AppDbContext _db;
     private readonly ILogger<CoursesController> _logger;
 
-    public CoursesController(ICourseRepository courseRepository, AppDbContext db, ILogger<CoursesController> logger)
+    public CoursesController(ICourseRepository courseRepository, ILogger<CoursesController> logger)
     {
         _courseRepository = courseRepository;
-        _db = db;
         _logger = logger;
     }
 
@@ -87,11 +84,9 @@ public class CoursesController : ControllerBase
 
         var course = new Course(request.Name, request.Description, userId);
 
-        _db.Courses.Add(course);
-
         try
         {
-            await _db.SaveChangesAsync();
+            await _courseRepository.AddAsync(course);
 
             _logger.LogInformation(
                 "Курс {CourseId} '{CourseName}' создан пользователем {UserId}",
@@ -133,14 +128,15 @@ public class CoursesController : ControllerBase
 
         try
         {
-            await _db.SaveChangesAsync();
+            await _courseRepository.UpdateAsync(course);
 
             _logger.LogInformation("Курс {CourseId} обновлён пользователем {UserId}", course.Id, userId);
 
             return Ok(course);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex)
         {
+            _logger.LogError(ex.Message);
             return Conflict("Курс был изменён другим пользователем");
         }
     }
@@ -162,7 +158,7 @@ public class CoursesController : ControllerBase
 
         course.Remove(); // IsActive = false
 
-        await _db.SaveChangesAsync();
+        await _courseRepository.UpdateAsync(course);
 
         _logger.LogInformation("Курс {CourseId} удалён пользователем {UserId}", course.Id, GetCurrentUserId());
 
@@ -178,7 +174,7 @@ public class CoursesController : ControllerBase
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Restore(Guid id)
     {
-        var course = await _db.Courses.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == id && !c.IsActive);
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
 
         if (course == null)
             return NotFound($"Удалённый курс с ID {id} не найден");
@@ -186,7 +182,7 @@ public class CoursesController : ControllerBase
         var property = typeof(BaseEntity).GetProperty("IsActive");
         property?.SetValue(course, true);
 
-        await _db.SaveChangesAsync();
+        await _courseRepository.UpdateAsync(course);
 
         _logger.LogInformation("Курс {CourseId} восстановлен администратором {UserId}", course.Id, GetCurrentUserId());
 

@@ -34,7 +34,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<LearningModuleDto>>> GetAll(Guid courseId)
     {
-        var modules = await _learningModuleRepository.GetByCourseIdWithLessonsAsync(courseId);
+        var modules = await _courseRepository.GetLearningModulesByCourseIdWithLessonsAsync(courseId);
 
         var learningModules = modules
             .OrderBy(m => m.ModuleOrderNumber)
@@ -63,7 +63,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("public")]
     public async Task<ActionResult<IEnumerable<PublicLearningModuleDto>>> GetAllPublic(Guid courseId)
     {
-        var modules = await _learningModuleRepository.GetByCourseIdAsync(courseId);
+        var modules = await _courseRepository.GetLearningModulesByCourseIdAsync(courseId);
 
         var learningModules = modules
             .OrderBy(m => m.ModuleOrderNumber)
@@ -78,7 +78,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<LearningModuleDto>> GetById(Guid courseId, Guid id)
     {
-        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(id);
+        var module = await _courseRepository.GetLearningModuleByIdWithLessonsAsync(id);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {id} не найден");
@@ -109,7 +109,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{id:guid}/public")]
     public async Task<ActionResult<PublicLearningModuleDto>> GetByIdPublic(Guid courseId, Guid id)
     {
-        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(id);
+        var module = await _courseRepository.GetLearningModuleByIdWithLessonsAsync(id);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {id} не найден");
@@ -146,12 +146,10 @@ public class LearningModulesController : ControllerBase
         var module = new LearningModule(course, request);
         course.AddModuleToCourse(module);
 
-        await _courseRepository.SaveChangesAsync();
-        await _learningModuleRepository.AddAsync(module);
-        await _learningModuleRepository.SaveChangesAsync();
+        await _courseRepository.AddLearningModuleAsync(course, module);
 
         _logger.LogInformation(
-            "Учебный модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
+            "Учебный модуль {ModuleId} '{3ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
             module.Id,
             module.Name,
             courseId,
@@ -185,8 +183,7 @@ public class LearningModulesController : ControllerBase
 
         module.UpdateInfo(request);
 
-        _learningModuleRepository.Update(module);
-        await _learningModuleRepository.SaveChangesAsync();
+        await _learningModuleRepository.UpdateAsync(module);
 
         _logger.LogInformation("Учебный модуль {ModuleId} обновлён пользователем {UserId}", module.Id, userId);
 
@@ -212,8 +209,7 @@ public class LearningModulesController : ControllerBase
             return NotFound($"Учебный модуль с ID {id} не найден");
 
         module.Remove();
-        _learningModuleRepository.Update(module);
-        await _learningModuleRepository.SaveChangesAsync();
+        await _learningModuleRepository.UpdateAsync(module);
 
         _logger.LogInformation("Учебный модуль {ModuleId} удалён пользователем {UserId}", module.Id, userId);
 
@@ -226,7 +222,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons")]
     public async Task<ActionResult<IEnumerable<LessonDto>>> GetLessons(Guid courseId, Guid moduleId)
     {
-        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
+        var module = await _courseRepository.GetLearningModuleByIdWithLessonsAsync(moduleId);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
@@ -251,7 +247,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons/public")]
     public async Task<ActionResult<IEnumerable<PublicLessonPreviewDto>>> GetLessonsPublic(Guid courseId, Guid moduleId)
     {
-        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
+        var module = await _courseRepository.GetLearningModuleByIdWithLessonsAsync(moduleId);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
@@ -274,7 +270,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons/{id:guid}")]
     public async Task<ActionResult<LessonDto>> GetLessonById(Guid courseId, Guid moduleId, Guid id)
     {
-        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
+        var module = await _courseRepository.GetLearningModuleByIdWithLessonsAsync(moduleId);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
@@ -302,7 +298,7 @@ public class LearningModulesController : ControllerBase
     [HttpGet("{moduleId:guid}/lessons/{id:guid}/public")]
     public async Task<ActionResult<PublicLessonPreviewDto>> GetLessonByIdPublic(Guid courseId, Guid moduleId, Guid id)
     {
-        var module = await _learningModuleRepository.GetByIdWithLessonsAsync(moduleId);
+        var module = await _courseRepository.GetLearningModuleByIdWithLessonsAsync(moduleId);
 
         if (module == null || module.CourseId != courseId)
             return NotFound($"Учебный модуль с ID {moduleId} не найден");
@@ -356,7 +352,8 @@ public class LearningModulesController : ControllerBase
             lesson.VideoUrls.AddRange(request.VideoUrls);
 
         module.Lessons.Add(lesson);
-        await _learningModuleRepository.SaveChangesAsync();
+
+        // TODO add saving
 
         _logger.LogInformation(
             "Урок {LessonId} '{LessonName}' создан в модуле {ModuleId} пользователем {UserId}",
@@ -424,7 +421,7 @@ public class LearningModulesController : ControllerBase
             lesson.VideoUrls.AddRange(request.VideoUrls);
         }
 
-        await _learningModuleRepository.SaveChangesAsync();
+        // TODO add saving
 
         _logger.LogInformation("Урок {LessonId} обновлён пользователем {UserId}", lesson.Id, userId);
 
@@ -455,7 +452,8 @@ public class LearningModulesController : ControllerBase
             return NotFound($"Урок с ID {id} не найден");
 
         lesson.Remove();
-        await _learningModuleRepository.SaveChangesAsync();
+
+        // TODO add saving
 
         _logger.LogInformation("Урок {LessonId} удалён пользователем {UserId}", lesson.Id, userId);
 
