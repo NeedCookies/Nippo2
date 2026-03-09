@@ -13,21 +13,17 @@ public interface IStandardRepository<T>
 
     Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
 
-    Task<bool> AnyAsync(Expression<Func<T, bool>> predicate);
-
     Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
 
-    Task AddAsync(T entity);
+    Task<T> AddAsync(T entity);
 
     Task AddRangeAsync(IEnumerable<T> entities);
 
-    void Update(T entity);
+    Task<T> UpdateAsync(T entity);
 
-    void UpdateRange(IEnumerable<T> entities);
+    Task UpdateRangeAsync(IEnumerable<T> entities);
 
-    void Remove(T entity);
+    Task RemoveAsync(T entity);
 
-    void RemoveRange(IEnumerable<T> entities);
-
-    Task<int> SaveChangesAsync();
+    Task RemoveRangeAsync(IEnumerable<T> entities);
 }

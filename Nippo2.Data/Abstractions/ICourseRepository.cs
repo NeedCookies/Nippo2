@@ -13,4 +13,24 @@ public interface ICourseRepository : IStandardRepository<Course>
     Task<int> GetCoursesCountAsync(string? search = null);
 
     Task<Course?> GetCourseWithModulesByIdAsync(Guid id, Guid authorId);
+
+    Task<Course?> GetCourseWithModulesByIdForEditAsync(Guid id, Guid authorId);
+
+    // LearningModule методы
+    Task<LearningModule> AddLearningModuleAsync(Course course, LearningModule module);
+
+    Task<IEnumerable<LearningModule>> GetLearningModulesByCourseIdAsync(Guid courseId);
+
+    Task<LearningModule?> GetLearningModuleByIdWithLessonsAsync(Guid id);
+
+    Task<IEnumerable<LearningModule>> GetLearningModulesByCourseIdWithLessonsAsync(Guid courseId);
+
+    // TestModule методы
+    Task<TestModule> AddTestModuleAsync(Course course, TestModule module);
+
+    Task<IEnumerable<TestModule>> GetTestModulesByCourseIdAsync(Guid courseId);
+
+    Task<TestModule?> GetTestModuleByIdWithQuestionsAsync(Guid id);
+
+    Task<IEnumerable<TestModule>> GetTestModulesByCourseIdWithQuestionsAsync(Guid courseId);
 }

@@ -25,22 +25,44 @@ public class StandardRepository<T> : IStandardRepository<T>
     public virtual async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate) =>
         await _dbSet.FirstOrDefaultAsync(predicate);
 
-    public virtual async Task<bool> AnyAsync(Expression<Func<T, bool>> predicate) => await _dbSet.AnyAsync(predicate);
-
     public virtual async Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null) =>
         predicate == null ? await _dbSet.CountAsync() : await _dbSet.CountAsync(predicate);
 
-    public virtual async Task AddAsync(T entity) => await _dbSet.AddAsync(entity);
+    public virtual async Task<T> AddAsync(T entity)
+    {
+        var newEntity = await _dbSet.AddAsync(entity);
+        await _db.SaveChangesAsync();
+        return newEntity.Entity;
+    }
 
-    public virtual async Task AddRangeAsync(IEnumerable<T> entities) => await _dbSet.AddRangeAsync(entities);
+    public virtual async Task AddRangeAsync(IEnumerable<T> entities)
+    {
+        await _dbSet.AddRangeAsync(entities);
+        await _db.SaveChangesAsync();
+    }
 
-    public virtual void Update(T entity) => _dbSet.Update(entity);
+    public virtual async Task<T> UpdateAsync(T entity)
+    {
+        var updatedEntity = _dbSet.Update(entity);
+        await _db.SaveChangesAsync();
+        return updatedEntity.Entity;
+    }
 
-    public virtual void UpdateRange(IEnumerable<T> entities) => _dbSet.UpdateRange(entities);
+    public virtual async Task UpdateRangeAsync(IEnumerable<T> entities)
+    {
+        _dbSet.UpdateRange(entities);
+        await _db.SaveChangesAsync();
+    }
 
-    public virtual void Remove(T entity) => _dbSet.Remove(entity);
+    public virtual async Task RemoveAsync(T entity)
+    {
+        _dbSet.Remove(entity);
+        await _db.SaveChangesAsync();
+    }
 
-    public virtual void RemoveRange(IEnumerable<T> entities) => _dbSet.RemoveRange(entities);
-
-    public virtual async Task<int> SaveChangesAsync() => await _db.SaveChangesAsync();
+    public virtual async Task RemoveRangeAsync(IEnumerable<T> entities)
+    {
+        _dbSet.RemoveRange(entities);
+        await _db.SaveChangesAsync();
+    }
 }
