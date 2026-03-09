@@ -12,7 +12,6 @@ export interface UpdateCourseRequest {
 
 export interface CreateLearningModuleRequest {
   name: string;
-  moduleOrderNumber: number;
 }
 
 export interface UpdateLearningModuleRequest {

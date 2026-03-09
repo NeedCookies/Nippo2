@@ -108,6 +108,7 @@ export interface QuestionDto {
   id: string;
   questionText: string;
   orderNumber: number;
+  rightAnswer?: string;
 }
 
 // Параметры для запроса курсов

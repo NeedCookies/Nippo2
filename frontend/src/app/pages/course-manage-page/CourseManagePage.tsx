@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useProfileStore } from '../../store/profile.store';
-import { learningModulesService } from '../../../shared/api/services';
+import { learningModulesService, testModulesService } from '../../../shared/api/services';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';
@@ -13,12 +13,35 @@ import {
   IconTrash,
   IconEdit,
   IconLayoutGrid,
+  IconTestPipe,
 } from '@tabler/icons-react';
-import type { LearningModuleDto, CreateLearningModuleRequest } from '../../../shared/types';
+import type { 
+  LearningModuleDto, 
+  TestModuleDto, 
+  CreateLearningModuleRequest, 
+  CreateTestModuleRequest 
+} from '../../../shared/types';
 
 interface ModuleFormData {
   name: string;
   moduleOrderNumber: string;
+}
+
+interface TestModuleFormData {
+  name: string;
+  maxAttempts: string;
+}
+
+type ModuleType = 'learning' | 'test';
+
+interface UnifiedModule {
+  id: string;
+  name: string;
+  type: ModuleType;
+  orderNumber: number;
+  lessonsCount?: number;
+  questionsCount?: number;
+  maxAttempts?: number;
 }
 
 export const CourseManagePage = () => {
@@ -26,13 +49,17 @@ export const CourseManagePage = () => {
   const { courseId } = useParams<{ courseId: string }>();
   const { authorCourses, fetchAuthorCourses, deleteCourse } = useProfileStore();
 
-  const [modules, setModules] = useState<LearningModuleDto[]>([]);
+  const [learningModules, setLearningModules] = useState<LearningModuleDto[]>([]);
+  const [testModules, setTestModules] = useState<TestModuleDto[]>([]);
   const [isLoadingModules, setIsLoadingModules] = useState(false);
-  const [showModuleForm, setShowModuleForm] = useState(false);
-  const [editingModuleId, setEditingModuleId] = useState<string | null>(null);
+  const [showModuleForm, setShowModuleForm] = useState<ModuleType | null>(null);
   const [moduleFormData, setModuleFormData] = useState<ModuleFormData>({
     name: '',
     moduleOrderNumber: '1',
+  });
+  const [testModuleFormData, setTestModuleFormData] = useState<TestModuleFormData>({
+    name: '',
+    maxAttempts: '3',
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -53,8 +80,12 @@ export const CourseManagePage = () => {
     setIsLoadingModules(true);
     setError(null);
     try {
-      const data = await learningModulesService.getAllLearningModules(courseId, true);
-      setModules(data as LearningModuleDto[]);
+      const [learningData, testData] = await Promise.all([
+        learningModulesService.getAllLearningModules(courseId, true),
+        testModulesService.getAllTestModules(courseId, true),
+      ]);
+      setLearningModules(learningData as LearningModuleDto[]);
+      setTestModules(testData as TestModuleDto[]);
     } catch {
       setError('Ошибка загрузки модулей');
     } finally {
@@ -62,63 +93,61 @@ export const CourseManagePage = () => {
     }
   };
 
-  const handleCreateModule = async (e: React.FormEvent) => {
+  const handleCreateLearningModule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!courseId) return;
 
     try {
       const data: CreateLearningModuleRequest = {
-        name: moduleFormData.name,
-        moduleOrderNumber: parseInt(moduleFormData.moduleOrderNumber, 10),
+        name: moduleFormData.name
       };
       const newModule = await learningModulesService.createLearningModule(courseId, data);
-      setModules([...modules, newModule as LearningModuleDto]);
-      resetModuleForm();
+      setLearningModules([...learningModules, newModule as LearningModuleDto]);
+      resetLearningModuleForm();
     } catch {
       setError('Ошибка создания модуля');
     }
   };
 
-  const handleUpdateModule = async (e: React.FormEvent, moduleId: string) => {
-    e.preventDefault();
-    if (!courseId) return;
-
-    try {
-      const data: CreateLearningModuleRequest = {
-        name: moduleFormData.name,
-        moduleOrderNumber: parseInt(moduleFormData.moduleOrderNumber, 10),
-      };
-      const updatedModule = await learningModulesService.updateLearningModule(
-        courseId,
-        moduleId,
-        data
-      );
-      setModules(modules.map((m) => (m.id === moduleId ? (updatedModule as LearningModuleDto) : m)));
-      resetModuleForm();
-    } catch {
-      setError('Ошибка обновления модуля');
-    }
-  };
-
-  const handleDeleteModule = async (moduleId: string) => {
+  const handleDeleteLearningModule = async (moduleId: string) => {
     if (!courseId) return;
     if (!confirm('Вы уверены, что хотите удалить этот модуль?')) return;
 
     try {
       await learningModulesService.deleteLearningModule(courseId, moduleId);
-      setModules(modules.filter((m) => m.id !== moduleId));
+      setLearningModules(learningModules.filter((m) => m.id !== moduleId));
     } catch {
       setError('Ошибка удаления модуля');
     }
   };
 
-  const handleEditModule = (module: LearningModuleDto) => {
-    setModuleFormData({
-      name: module.name,
-      moduleOrderNumber: module.moduleOrderNumber.toString(),
-    });
-    setEditingModuleId(module.id);
-    setShowModuleForm(true);
+  const handleCreateTestModule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!courseId) return;
+
+    try {
+      const data: CreateTestModuleRequest = {
+        name: testModuleFormData.name,
+        maxAttempts: parseInt(testModuleFormData.maxAttempts, 10),
+      };
+      const newModule = await testModulesService.createTestModule(courseId, data);
+      setTestModules([...testModules, newModule as TestModuleDto]);
+      resetTestModuleForm();
+    } catch {
+      setError('Ошибка создания тестового модуля');
+    }
+  };
+
+  const handleDeleteTestModule = async (moduleId: string) => {
+    if (!courseId) return;
+    if (!confirm('Вы уверены, что хотите удалить этот модуль?')) return;
+
+    try {
+      await testModulesService.deleteTestModule(courseId, moduleId);
+      setTestModules(testModules.filter((m) => m.id !== moduleId));
+    } catch {
+      setError('Ошибка удаления модуля');
+    }
   };
 
   const handleDeleteCourse = async () => {
@@ -133,19 +162,46 @@ export const CourseManagePage = () => {
     }
   };
 
-  const resetModuleForm = () => {
+  const resetLearningModuleForm = () => {
     setModuleFormData({
       name: '',
       moduleOrderNumber: '1',
     });
-    setEditingModuleId(null);
-    setShowModuleForm(false);
+    setShowModuleForm(null);
+    setError(null);
+  };
+
+  const resetTestModuleForm = () => {
+    setTestModuleFormData({
+      name: '',
+      maxAttempts: '3',
+    });
+    setShowModuleForm(null);
     setError(null);
   };
 
   const handleCancel = () => {
     navigate('/profile');
   };
+
+  // Объединяем модули в один список с общей сортировкой по orderNumber
+  const unifiedModules: UnifiedModule[] = [
+    ...learningModules.map(m => ({
+      id: m.id,
+      name: m.name,
+      type: 'learning' as ModuleType,
+      orderNumber: m.moduleOrderNumber,
+      lessonsCount: m.lessons?.length || 0,
+    })),
+    ...testModules.map(m => ({
+      id: m.id,
+      name: m.name,
+      type: 'test' as ModuleType,
+      orderNumber: m.moduleOrderNumber,
+      questionsCount: m.questions?.length || 0,
+      maxAttempts: m.maxAttempts,
+    })),
+  ].sort((a, b) => a.orderNumber - b.orderNumber);
 
   if (!course) {
     return (
@@ -220,27 +276,41 @@ export const CourseManagePage = () => {
                   <div>
                     <h3 className="text-xl font-bold text-gray-900">Модули курса</h3>
                     <p className="text-sm text-gray-500">
-                      {modules.length} {modules.length === 1 ? 'модуль' : modules.length >= 2 && modules.length <= 4 ? 'модуля' : 'модулей'}
+                      {unifiedModules.length} {unifiedModules.length === 1 ? 'модуль' : unifiedModules.length >= 2 && unifiedModules.length <= 4 ? 'модуля' : 'модулей'}
                     </p>
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    resetModuleForm();
-                    setShowModuleForm(!showModuleForm);
-                  }}
-                >
-                  <IconPlus className="w-4 h-4" />
-                  Добавить модуль
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      resetLearningModuleForm();
+                      setShowModuleForm('learning');
+                    }}
+                  >
+                    <IconPlus className="w-4 h-4" />
+                    Учебный
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      resetTestModuleForm();
+                      setShowModuleForm('test');
+                    }}
+                    className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                  >
+                    <IconTestPipe className="w-4 h-4" />
+                    Тестовый
+                  </Button>
+                </div>
               </div>
 
               {isLoadingModules ? (
                 <div className="text-center py-12">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
                 </div>
-              ) : modules.length === 0 ? (
+              ) : unifiedModules.length === 0 ? (
                 <div className="text-center py-12">
                   <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
                     <IconLayoutGrid className="w-8 h-8 text-gray-400" />
@@ -254,31 +324,66 @@ export const CourseManagePage = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {modules.map((module, index) => (
+                  {unifiedModules.map((module, index) => (
                     <div
                       key={module.id}
-                      className="group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all"
+                      className={`group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-200 hover:shadow-md transition-all ${
+                        module.type === 'learning' 
+                          ? 'hover:border-indigo-300' 
+                          : 'hover:border-emerald-300'
+                      }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className="inline-flex items-center justify-center w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg text-sm font-bold">
+                        <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm font-bold ${
+                          module.type === 'learning'
+                            ? 'bg-indigo-100 text-indigo-600'
+                            : 'bg-emerald-100 text-emerald-600'
+                        }`}>
                           {index + 1}
+                        </div>
+                        <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg ${
+                          module.type === 'learning'
+                            ? 'bg-indigo-50'
+                            : 'bg-emerald-50'
+                        }`}>
+                          {module.type === 'learning' ? (
+                            <IconBook className="w-4 h-4 text-indigo-600" />
+                          ) : (
+                            <IconTestPipe className="w-4 h-4 text-emerald-600" />
+                          )}
                         </div>
                         <div>
                           <h4 className="font-medium text-gray-900">{module.name}</h4>
                           <p className="text-sm text-gray-500">
-                            {module.lessons?.length || 0} уроков
+                            {module.type === 'learning' ? (
+                              <>{module.lessonsCount} уроков</>
+                            ) : (
+                              <>{module.questionsCount} вопросов | Макс. попыток: {module.maxAttempts}</>
+                            )}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={() => handleEditModule(module)}
-                          className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                        <Link
+                          to={
+                            module.type === 'learning'
+                              ? `/profile/courses/${courseId}/learning-modules/${module.id}/edit`
+                              : `/profile/courses/${courseId}/test-modules/${module.id}/edit`
+                          }
+                          className={`p-2 rounded-lg transition-colors ${
+                            module.type === 'learning'
+                              ? 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'
+                              : 'text-gray-400 hover:text-emerald-600 hover:bg-emerald-50'
+                          }`}
                         >
                           <IconEdit className="w-4 h-4" />
-                        </button>
+                        </Link>
                         <button
-                          onClick={() => handleDeleteModule(module.id)}
+                          onClick={() => 
+                            module.type === 'learning' 
+                              ? handleDeleteLearningModule(module.id)
+                              : handleDeleteTestModule(module.id)
+                          }
                           className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                         >
                           <IconTrash className="w-4 h-4" />
@@ -292,14 +397,14 @@ export const CourseManagePage = () => {
           </div>
 
           {/* Module Form */}
-          {showModuleForm && (
+          {showModuleForm === 'learning' && (
             <div className="lg:col-span-1">
               <Card className="sticky top-24">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">
-                  {editingModuleId ? 'Редактировать модуль' : 'Новый модуль'}
+                  Новый учебный модуль
                 </h3>
 
-                <form onSubmit={editingModuleId ? (e) => handleUpdateModule(e, editingModuleId) : handleCreateModule} className="space-y-4">
+                <form onSubmit={handleCreateLearningModule} className="space-y-4">
                   <Input
                     label="Название модуля"
                     value={moduleFormData.name}
@@ -310,25 +415,62 @@ export const CourseManagePage = () => {
                     required
                   />
 
-                  <Input
-                    label="Порядковый номер"
-                    type="number"
-                    min="1"
-                    value={moduleFormData.moduleOrderNumber}
-                    onChange={(e) =>
-                      setModuleFormData((prev) => ({ ...prev, moduleOrderNumber: e.target.value }))
-                    }
-                    required
-                  />
-
                   <div className="flex gap-2 pt-4">
                     <Button type="submit" fullWidth>
-                      {editingModuleId ? 'Сохранить' : 'Создать'}
+                      Создать
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={resetModuleForm}
+                      onClick={resetLearningModuleForm}
+                      fullWidth
+                    >
+                      Отмена
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            </div>
+          )}
+
+          {showModuleForm === 'test' && (
+            <div className="lg:col-span-1">
+              <Card className="sticky top-24">
+                <h3 className="text-lg font-bold text-gray-900 mb-4">
+                  Новый тестовый модуль
+                </h3>
+
+                <form onSubmit={handleCreateTestModule} className="space-y-4">
+                  <Input
+                    label="Название модуля"
+                    value={testModuleFormData.name}
+                    onChange={(e) =>
+                      setTestModuleFormData((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    placeholder="Проверка знаний"
+                    required
+                  />
+
+                  <Input
+                    label="Максимальное количество попыток"
+                    type="number"
+                    value={testModuleFormData.maxAttempts}
+                    onChange={(e) =>
+                      setTestModuleFormData((prev) => ({ ...prev, maxAttempts: e.target.value }))
+                    }
+                    placeholder="3"
+                    min="1"
+                    required
+                  />
+
+                  <div className="flex gap-2 pt-4">
+                    <Button type="submit" fullWidth variant="outline" className="border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+                      Создать
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetTestModuleForm}
                       fullWidth
                     >
                       Отмена
