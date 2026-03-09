@@ -18,7 +18,10 @@ public class TestModuleRepository : StandardRepository<TestModule>, ITestModuleR
     }
 
     public async Task<TestModule?> GetByIdWithQuestionsAsync(Guid id) =>
-        await _dbSet.Include(m => m.Questions).FirstOrDefaultAsync(m => m.Id == id && m.IsActive);
+        await _dbSet
+            .Include(m => m.Course)
+            .Include(m => m.Questions)
+            .FirstOrDefaultAsync(m => m.Id == id && m.IsActive);
 
     public async Task<IEnumerable<TestModule>> GetByCourseIdWithQuestionsAsync(Guid courseId)
     {
@@ -26,7 +29,7 @@ public class TestModuleRepository : StandardRepository<TestModule>, ITestModuleR
         if (course == null)
             return Enumerable.Empty<TestModule>();
 
-        var modules = await _db.TestModules.Where(m => m.CourseId == course.Id).ToListAsync();
+        var modules = await _db.TestModules.Where(m => m.CourseId == course.Id && m.IsActive).ToListAsync();
 
         return modules.OrderBy(m => m.ModuleOrderNumber);
     }

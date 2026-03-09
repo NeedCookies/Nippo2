@@ -18,7 +18,7 @@ public class LearningModuleRepository : StandardRepository<LearningModule>, ILea
     }
 
     public async Task<LearningModule?> GetByIdWithLessonsAsync(Guid id) =>
-        await _dbSet.Include(m => m.Lessons).FirstOrDefaultAsync(m => m.Id == id && m.IsActive);
+        await _dbSet.Include(m => m.Course).Include(m => m.Lessons).FirstOrDefaultAsync(m => m.Id == id && m.IsActive);
 
     public async Task<IEnumerable<LearningModule>> GetByCourseIdWithLessonsAsync(Guid courseId)
     {
@@ -26,7 +26,7 @@ public class LearningModuleRepository : StandardRepository<LearningModule>, ILea
         if (course == null)
             return Enumerable.Empty<LearningModule>();
 
-        var modules = await _db.LearningModules.Where(m => m.CourseId == course.Id).ToListAsync();
+        var modules = await _db.LearningModules.Where(m => m.CourseId == course.Id && m.IsActive).ToListAsync();
 
         return modules.OrderBy(m => m.ModuleOrderNumber);
     }
