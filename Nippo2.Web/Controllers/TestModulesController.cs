@@ -16,10 +16,7 @@ public class TestModulesController : ControllerBase
     private readonly ICourseRepository _courseRepository;
     private readonly ILogger<TestModulesController> _logger;
 
-    public TestModulesController(
-        ICourseRepository courseRepository,
-        ILogger<TestModulesController> logger
-    )
+    public TestModulesController(ICourseRepository courseRepository, ILogger<TestModulesController> logger)
     {
         _courseRepository = courseRepository;
         _logger = logger;
@@ -40,9 +37,10 @@ public class TestModulesController : ControllerBase
                 m.Name,
                 m.ModuleOrderNumber,
                 m.MaxAttempts,
-                m.Questions.OrderBy(q => q.OrderNumber)
+                m.Questions?.OrderBy(m => m.OrderNumber)
                     .Select(q => new QuestionDto(q.Id, q.QuestionText, q.OrderNumber))
                     .ToList()
+                    ?? []
             ));
 
         return Ok(testModules);
@@ -80,9 +78,10 @@ public class TestModulesController : ControllerBase
             module.ModuleOrderNumber,
             module.MaxAttempts,
             module
-                .Questions.OrderBy(q => q.OrderNumber)
+                .Questions?.OrderBy(q => q.OrderNumber)
                 .Select(q => new QuestionDto(q.Id, q.QuestionText, q.OrderNumber))
                 .ToList()
+                ?? []
         );
 
         return Ok(moduleDto);
@@ -133,7 +132,7 @@ public class TestModulesController : ControllerBase
         course.AddModuleToCourse(module);
 
         // TODO add saving
-        // await _courseRepository.AddTestModuleAsyncAsync(module);
+        await _courseRepository.AddTestModuleAsync(course, module);
 
         _logger.LogInformation(
             "Тестовый модуль {ModuleId} '{ModuleName}' создан в курсе {CourseId} пользователем {UserId}",
@@ -205,45 +204,6 @@ public class TestModulesController : ControllerBase
         _logger.LogInformation("Тестовый модуль {ModuleId} удалён пользователем {UserId}", module.Id, userId);
 
         return NoContent();
-    }
-
-    /// <summary>
-    /// GET /api/courses/{courseId}/testmodules/{moduleId}/questions - Get all questions in module (full info).
-    /// </summary>
-    [HttpGet("{moduleId:guid}/questions")]
-    public async Task<ActionResult<IEnumerable<QuestionDto>>> GetQuestions(Guid courseId, Guid moduleId)
-    {
-        var module = await _courseRepository.GetTestModuleByIdWithQuestionsAsync(moduleId);
-
-        if (module == null || module.CourseId != courseId)
-            return NotFound($"Тестовый модуль с ID {moduleId} не найден");
-
-        var questions = module
-            .Questions.OrderBy(q => q.OrderNumber)
-            .Select(q => new QuestionDto(q.Id, q.QuestionText, q.OrderNumber));
-
-        return Ok(questions);
-    }
-
-    /// <summary>
-    /// GET /api/courses/{courseId}/testmodules/{moduleId}/questions/public - Get public preview of questions.
-    /// </summary>
-    [HttpGet("{moduleId:guid}/questions/public")]
-    public async Task<ActionResult<IEnumerable<PublicQuestionPreviewDto>>> GetQuestionsPublic(
-        Guid courseId,
-        Guid moduleId
-    )
-    {
-        var module = await _courseRepository.GetTestModuleByIdWithQuestionsAsync(moduleId);
-
-        if (module == null || module.CourseId != courseId)
-            return NotFound($"Тестовый модуль с ID {moduleId} не найден");
-
-        var questions = module
-            .Questions.OrderBy(q => q.OrderNumber)
-            .Select(q => new PublicQuestionPreviewDto(q.Id, q.QuestionText, q.OrderNumber));
-
-        return Ok(questions);
     }
 
     private Guid GetCurrentUserId()

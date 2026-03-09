@@ -10,12 +10,17 @@ public class TestModule : ModuleBase
         Type = ModuleType.Testing;
         Name = createRequest.Name;
         MaxAttempts = createRequest.MaxAttempts;
+
+        Questions = [];
     }
 
     protected TestModule()
-        : base() { }
+        : base()
+    {
+        Questions = [];
+    }
 
-    public List<Question> Questions { get; private set; } = null!;
+    public List<Question> Questions { get; private set; }
 
     public int MaxAttempts { get; private set; }
 
@@ -29,5 +34,15 @@ public class TestModule : ModuleBase
             MaxAttempts = updateRequest.MaxAttempts.Value;
 
         return this;
+    }
+
+    public List<Question> AddQuestionToModule(Question question)
+    {
+        if (Questions.Find(q => q.Id == question.Id) != null || _innerItemsOrder.TryGetValue(question.Id, out var val))
+            throw new ArgumentException($"Question {question.QuestionText} already in module");
+
+        Questions.Add(question);
+        _innerItemsOrder.Add(question.Id, _innerItemsOrder.Count);
+        return Questions;
     }
 }

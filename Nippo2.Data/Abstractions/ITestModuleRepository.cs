@@ -9,4 +9,6 @@ public interface ITestModuleRepository : IStandardRepository<TestModule>
     Task<TestModule?> GetByIdWithQuestionsAsync(Guid id);
 
     Task<IEnumerable<TestModule>> GetByCourseIdWithQuestionsAsync(Guid courseId);
+
+    Task<Question> AddQuestionAsync(TestModule module, Question question);
 }

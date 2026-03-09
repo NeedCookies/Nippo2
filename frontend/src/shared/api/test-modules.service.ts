@@ -82,11 +82,10 @@ export const testModulesService = {
   async updateQuestion(
     courseId: string,
     moduleId: string,
-    questionId: string,
     data: UpdateQuestionRequest
   ) {
     const response = await apiClient.put<Question>(
-      `/courses/${courseId}/testmodules/${moduleId}/questions/${questionId}`,
+      `/courses/${courseId}/testmodules/${moduleId}/questions`,
       data
     );
     return response.data;

@@ -33,4 +33,15 @@ public class TestModuleRepository : StandardRepository<TestModule>, ITestModuleR
 
         return modules.OrderBy(m => m.ModuleOrderNumber);
     }
+
+    public async Task<Question> AddQuestionAsync(TestModule module, Question question)
+    {
+        var newQuestion = _db.Questions.Add(question);
+
+        // явно помечаем, что изменился порядок модулей у курса
+        _db.Entry(module).Property<Dictionary<Guid, int>>("_innerItemsOrder").IsModified = true;
+
+        await _db.SaveChangesAsync();
+        return newQuestion.Entity;
+    }
 }

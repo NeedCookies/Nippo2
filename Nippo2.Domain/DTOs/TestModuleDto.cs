@@ -12,8 +12,8 @@ public sealed record TestModuleDto(
     IReadOnlyCollection<QuestionDto> Questions
 );
 
-public sealed record QuestionDto(Guid Id, string QuestionText, int? Order);
+public sealed record QuestionDto(Guid Id, string QuestionText, int? Order, string? RightAnswer = null);
 
 public sealed record CreateQuestionRequest(string QuestionText, string RightAnswer);
 
-public sealed record UpdateQuestionRequest(string? QuestionText = null, string? RightAnswer = null);
+public sealed record UpdateQuestionRequest(Guid QuestionId, string? QuestionText = null, string? RightAnswer = null);

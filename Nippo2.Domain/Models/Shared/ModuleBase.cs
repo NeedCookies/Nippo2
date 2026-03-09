@@ -24,7 +24,7 @@ public abstract class ModuleBase : BaseEntity
 
     public int ModuleOrderNumber => Course.GetModuleOrder(this.Id);
 
-    private Dictionary<Guid, int> _innerItemsOrder { get; set; } = null!;
+    protected Dictionary<Guid, int> _innerItemsOrder { get; set; } = null!;
 
     public int? GetItemOrderNumber(Guid itemId) => _innerItemsOrder.TryGetValue(itemId, out var num) ? num : null;
 }

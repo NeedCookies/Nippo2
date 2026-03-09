@@ -3,6 +3,7 @@ import { CoursesPage, CourseDetailPage, LoginPage, RegisterPage } from '../pages
 import { ProfilePage } from '../pages/profile-page';
 import { CourseForm } from '../pages/course-edit-page';
 import { CourseManagePage } from '../pages/course-manage-page';
+import { TestModuleEditPage } from '../pages/test-module-edit-page';
 
 export const router = createBrowserRouter([
   {
@@ -36,5 +37,9 @@ export const router = createBrowserRouter([
   {
     path: '/profile/courses/:courseId',
     element: <CourseManagePage />,
+  },
+  {
+    path: '/profile/courses/:courseId/test-modules/:moduleId/edit',
+    element: <TestModuleEditPage />,
   },
 ]);

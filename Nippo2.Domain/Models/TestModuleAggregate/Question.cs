@@ -1,3 +1,5 @@
+using Nippo2.Domain.DTOs.Course;
+
 namespace Nippo2.Domain.Models.CourseAggregate;
 
 /// <summary>
@@ -38,7 +40,14 @@ public class Question : BaseEntity
         return RightAnswer.ToLower() == answer.ToLower().Trim();
     }
 
-    public void ChangeQuestionText(string newText)
+    public Question UpdateInfo(UpdateQuestionRequest request)
+    {
+        ChangeQuestionText(request.QuestionText);
+        ChangeRightAnswer(request.RightAnswer);
+        return this;
+    }
+
+    public void ChangeQuestionText(string? newText)
     {
         if (string.IsNullOrWhiteSpace(newText))
             throw new ArgumentNullException(newText);
@@ -46,5 +55,15 @@ public class Question : BaseEntity
             return;
 
         QuestionText = newText;
+    }
+
+    public void ChangeRightAnswer(string? newAnswer)
+    {
+        if (string.IsNullOrWhiteSpace(newAnswer))
+            throw new ArgumentNullException(newAnswer);
+        if (newAnswer.Trim() == RightAnswer)
+            return;
+
+        RightAnswer = newAnswer.Trim();
     }
 }

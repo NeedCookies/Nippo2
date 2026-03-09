@@ -174,7 +174,7 @@ public class CoursesController : ControllerBase
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Restore(Guid id)
     {
-        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, GetCurrentUserId());
 
         if (course == null)
             return NotFound($"Удалённый курс с ID {id} не найден");

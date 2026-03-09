@@ -362,6 +362,10 @@ dotnet_diagnostic.SA1011.severity = none
 # SA1111: Closing parenthesis should be on line of last parameter
 dotnet_diagnostic.SA1111.severity = none
 
+# Bacuse conflict with resharper
+# SA1118: The parameter spans multiple lines
+dotnet_diagnostic.SA1118.severity = none
+
 # SA1200: Using directive should appear within a namespace declaration
 dotnet_diagnostic.SA1200.severity = none
 

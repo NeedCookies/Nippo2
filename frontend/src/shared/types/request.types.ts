@@ -53,6 +53,7 @@ export interface CreateQuestionRequest {
 }
 
 export interface UpdateQuestionRequest {
+  questionId: string;
   questionText?: string;
   rightAnswer?: string;
 }
