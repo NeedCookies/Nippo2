@@ -9,4 +9,6 @@ public interface ILearningModuleRepository : IStandardRepository<LearningModule>
     Task<LearningModule?> GetByIdWithLessonsAsync(Guid id);
 
     Task<IEnumerable<LearningModule>> GetByCourseIdWithLessonsAsync(Guid courseId);
+
+    Task<Lesson> AddLessonAsync(LearningModule module, Lesson lesson);
 }

@@ -22,8 +22,7 @@ export interface UpdateLearningModuleRequest {
 
 export interface CreateLessonRequest {
   name: string;
-  text: string;
-  orderNumber: number;
+  text?: string;
   imageUrls?: string[];
   videoUrls?: string[];
 }

@@ -29,4 +29,14 @@ public class LearningModule : ModuleBase
         Name = updateRequest.Name;
         return this;
     }
+
+    public List<Lesson> AddLessonToModule(Lesson lesson)
+    {
+        if (Lessons.Find(l => l.Id == lesson.Id) != null || _innerItemsOrder.TryGetValue(lesson.Id, out var val))
+            throw new ArgumentException($"Lesson {lesson.Name} already in module");
+
+        Lessons.Add(lesson);
+        _innerItemsOrder.Add(lesson.Id, _innerItemsOrder.Count);
+        return Lessons;
+    }
 }

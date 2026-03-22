@@ -30,4 +30,15 @@ public class LearningModuleRepository : StandardRepository<LearningModule>, ILea
 
         return modules.OrderBy(m => m.ModuleOrderNumber);
     }
+
+    public async Task<Lesson> AddLessonAsync(LearningModule module, Lesson lesson)
+    {
+        var newLesson = _db.Lessons.Add(lesson);
+
+        // явно помечаем, что изменился порядок модулей у курса
+        _db.Entry(module).Property<Dictionary<Guid, int>>("_innerItemsOrder").IsModified = true;
+
+        await _db.SaveChangesAsync();
+        return newLesson.Entity;
+    }
 }
