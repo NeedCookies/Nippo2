@@ -145,6 +145,7 @@ public class ProfileController : ControllerBase
             CreatedAt = c.CreatedAt,
             UpdatedAt = c.UpdatedAt,
             IsActive = c.IsActive,
+            IsPublished = c.IsPublished,
             Modules = c
                 .Modules.OrderBy(m => m.ModuleOrderNumber)
                 .Select(m => new ModuleResponse
@@ -214,6 +215,8 @@ public class CourseResponse
     public DateTime? UpdatedAt { get; set; }
 
     public bool IsActive { get; set; }
+
+    public bool IsPublished { get; set; }
 
     public List<ModuleResponse> Modules { get; set; } = new();
 }

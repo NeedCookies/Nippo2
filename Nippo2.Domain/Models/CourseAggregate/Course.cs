@@ -27,6 +27,8 @@ public class Course : BaseEntity
 
     public AppUser Author { get; private set; } = null!;
 
+    public bool IsPublished { get; private set; }
+
     public IReadOnlyCollection<ModuleBase> Modules => _modules.OrderBy(c => _modulesOrder[c.Id]).ToList();
 
     private List<ModuleBase> _modules { get; set; } = [];
@@ -136,6 +138,25 @@ public class Course : BaseEntity
     /// <param name="userId">User ID to check.</param>
     /// <returns>True if user is the author, false otherwise.</returns>
     public bool IsAuthor(Guid userId) => AuthorId == userId;
+
+    /// <summary>
+    /// Publishes the course, making it visible to all users.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown if course is not active.</exception>
+    public void Publish()
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("Нельзя опубликовать удалённый курс");
+        IsPublished = true;
+    }
+
+    /// <summary>
+    /// Unpublishes the course, hiding it from public view.
+    /// </summary>
+    public void Unpublish()
+    {
+        IsPublished = false;
+    }
 
     /// <summary>
     /// Internal method for loading modules from repository.

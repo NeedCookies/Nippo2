@@ -5,6 +5,7 @@ public sealed record CourseDto(
     string Name,
     string Description,
     bool IsActive,
+    bool IsPublished,
     IReadOnlyCollection<ModuleDto> Modules,
     DateTime CreatedAt
 );

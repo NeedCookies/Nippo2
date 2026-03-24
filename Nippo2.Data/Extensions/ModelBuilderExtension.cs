@@ -21,6 +21,8 @@ public static class ModelBuilderExtension
         {
             entity.Property(c => c.Name).IsRequired().HasMaxLength(255);
 
+            entity.Property(c => c.IsPublished).HasDefaultValue(false);
+
             entity.Ignore(c => c.Modules);
 
             entity.HasOne(c => c.Author).WithOne().HasForeignKey<Course>(c => c.AuthorId);

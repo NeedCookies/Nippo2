@@ -25,14 +25,12 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
         string? search = null
     )
     {
-        var query = _dbSet.Where(c => c.IsActive);
+        var query = _dbSet.Where(c => c.IsActive && c.IsPublished);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(c => c.Name.Contains(search) || c.Description.Contains(search));
         }
-
-        var totalCount = await query.CountAsync();
 
         var courses = await query.OrderBy(c => c.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
@@ -57,7 +55,53 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
 
     public async Task<int> GetCoursesCountAsync(string? search = null)
     {
-        var query = _dbSet.Where(c => c.IsActive);
+        var query = _dbSet.Where(c => c.IsActive && c.IsPublished);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(c => c.Name.Contains(search) || c.Description.Contains(search));
+        }
+
+        return await query.CountAsync();
+    }
+
+    public async Task<IEnumerable<Course>> GetPublishedCoursesAsync(
+        int page = 1,
+        int pageSize = 20,
+        string? search = null
+    )
+    {
+        var query = _dbSet.Where(c => c.IsActive && c.IsPublished);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(c => c.Name.Contains(search) || c.Description.Contains(search));
+        }
+
+        var courses = await query.OrderBy(c => c.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+
+        if (courses.Count == 0)
+            return courses;
+
+        var courseIds = courses.Select(c => c.Id).ToList();
+
+        var learningModules = await _db
+            .LearningModules.Where(m => courseIds.Contains(m.CourseId) && m.IsActive)
+            .ToListAsync();
+
+        var testModules = await _db.TestModules.Where(m => courseIds.Contains(m.CourseId) && m.IsActive).ToListAsync();
+
+        foreach (var course in courses)
+        {
+            LoadModulesIntoCourse(course, learningModules, testModules);
+        }
+
+        return courses;
+    }
+
+    public async Task<int> GetPublishedCoursesCountAsync(string? search = null)
+    {
+        var query = _dbSet.Where(c => c.IsActive && c.IsPublished);
 
         if (!string.IsNullOrWhiteSpace(search))
         {

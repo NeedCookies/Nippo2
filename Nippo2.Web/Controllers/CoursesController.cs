@@ -24,12 +24,12 @@ public class CoursesController : ControllerBase
     }
 
     /// <summary>
-    /// GET /api/courses - Get all active courses.
+    /// GET /api/courses - Get all published courses.
     /// </summary>
     /// <param name="page">Page number.</param>
     /// <param name="pageSize">Page size.</param>
     /// <param name="search">Course name to search by.</param>
-    /// <returns>Collection of courses.</returns>
+    /// <returns>Collection of published courses.</returns>
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Course>>> GetAll(
@@ -38,12 +38,26 @@ public class CoursesController : ControllerBase
         [FromQuery] string? search = null
     )
     {
-        var courses = await _courseRepository.GetCoursesWithModulesAsync(page, pageSize, search);
-        var totalCount = await _courseRepository.GetCoursesCountAsync(search);
+        var courses = await _courseRepository.GetPublishedCoursesAsync(page, pageSize, search);
+        var totalCount = await _courseRepository.GetPublishedCoursesCountAsync(search);
 
         Response.Headers.Append("X-Total-Count", totalCount.ToString(CultureInfo.InvariantCulture));
         Response.Headers.Append("X-Page", page.ToString(CultureInfo.InvariantCulture));
         Response.Headers.Append("X-Page-Size", pageSize.ToString(CultureInfo.InvariantCulture));
+
+        return Ok(courses);
+    }
+
+    /// <summary>
+    /// GET /api/courses/author - Get all courses for current author (including unpublished).
+    /// </summary>
+    /// <returns>Collection of author's courses.</returns>
+    [HttpGet("author")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<IEnumerable<Course>>> GetAuthorCourses()
+    {
+        var userId = GetCurrentUserId();
+        var courses = await _courseRepository.GetAuthorCoursesAsync(userId);
 
         return Ok(courses);
     }
@@ -187,6 +201,60 @@ public class CoursesController : ControllerBase
         _logger.LogInformation("Курс {CourseId} восстановлен администратором {UserId}", course.Id, GetCurrentUserId());
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// PATCH /api/courses/{id}/publish - Publish course (make it visible to all users).
+    /// </summary>
+    /// <param name="id">Id of the course to publish.</param>
+    /// <returns>Updated course.</returns>
+    [HttpPatch("{id:guid}/publish")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<Course>> Publish(Guid id)
+    {
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {id} не найден или у вас нет прав на редактирование");
+
+        try
+        {
+            course.Publish();
+            await _courseRepository.UpdateAsync(course);
+
+            _logger.LogInformation("Курс {CourseId} опубликован пользователем {UserId}", course.Id, userId);
+
+            return Ok(course);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Не удалось опубликовать курс {CourseId}", id);
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// PATCH /api/courses/{id}/unpublish - Unpublish course (hide from public view).
+    /// </summary>
+    /// <param name="id">Id of the course to unpublish.</param>
+    /// <returns>Updated course.</returns>
+    [HttpPatch("{id:guid}/unpublish")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<Course>> Unpublish(Guid id)
+    {
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {id} не найден или у вас нет прав на редактирование");
+
+        course.Unpublish();
+        await _courseRepository.UpdateAsync(course);
+
+        _logger.LogInformation("Курс {CourseId} скрыт из общего доступа пользователем {UserId}", course.Id, userId);
+
+        return Ok(course);
     }
 
     private Guid GetCurrentUserId()
