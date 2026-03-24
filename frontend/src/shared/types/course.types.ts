@@ -7,6 +7,7 @@ export interface Course {
   createdAt: string;
   updatedAt: string;
   isActive: boolean;
+  isPublished: boolean;
   modules: ModuleBase[];
 }
 

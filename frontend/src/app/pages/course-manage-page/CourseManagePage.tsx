@@ -6,6 +6,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
+import { useConfirm } from '../../../shared/hooks/useConfirm';
 import {
   IconBook,
   IconArrowLeft,
@@ -14,6 +15,8 @@ import {
   IconEdit,
   IconLayoutGrid,
   IconTestPipe,
+  IconEye,
+  IconEyeOff,
 } from '@tabler/icons-react';
 import type { 
   LearningModuleDto, 
@@ -47,7 +50,8 @@ interface UnifiedModule {
 export const CourseManagePage = () => {
   const navigate = useNavigate();
   const { courseId } = useParams<{ courseId: string }>();
-  const { authorCourses, fetchAuthorCourses, deleteCourse } = useProfileStore();
+  const { authorCourses, fetchAuthorCourses, deleteCourse, publishCourse, unpublishCourse } = useProfileStore();
+  const { ConfirmDialog, confirm } = useConfirm();
 
   const [learningModules, setLearningModules] = useState<LearningModuleDto[]>([]);
   const [testModules, setTestModules] = useState<TestModuleDto[]>([]);
@@ -111,7 +115,13 @@ export const CourseManagePage = () => {
 
   const handleDeleteLearningModule = async (moduleId: string) => {
     if (!courseId) return;
-    if (!confirm('Вы уверены, что хотите удалить этот модуль?')) return;
+    const confirmed = await confirm({
+      title: 'Удалить модуль?',
+      message: 'Это действие нельзя отменить. Модуль будет удалён навсегда.',
+      confirmText: 'Удалить',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       await learningModulesService.deleteLearningModule(courseId, moduleId);
@@ -140,7 +150,13 @@ export const CourseManagePage = () => {
 
   const handleDeleteTestModule = async (moduleId: string) => {
     if (!courseId) return;
-    if (!confirm('Вы уверены, что хотите удалить этот модуль?')) return;
+    const confirmed = await confirm({
+      title: 'Удалить модуль?',
+      message: 'Это действие нельзя отменить. Модуль будет удалён навсегда.',
+      confirmText: 'Удалить',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       await testModulesService.deleteTestModule(courseId, moduleId);
@@ -152,13 +168,55 @@ export const CourseManagePage = () => {
 
   const handleDeleteCourse = async () => {
     if (!courseId) return;
-    if (!confirm('Вы уверены, что хотите удалить этот курс?')) return;
+    const confirmed = await confirm({
+      title: 'Удалить курс?',
+      message: 'Это действие нельзя отменить. Курс будет удалён навсегда.',
+      confirmText: 'Удалить',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       await deleteCourse(courseId);
       navigate('/profile');
     } catch {
       setError('Ошибка удаления курса');
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!courseId) return;
+    const confirmed = await confirm({
+      title: 'Опубликовать курс?',
+      message: 'После публикации курс станет видимым для всех пользователей.',
+      confirmText: 'Опубликовать',
+      variant: 'info',
+    });
+    if (!confirmed) return;
+
+    try {
+      await publishCourse(courseId);
+      await fetchAuthorCourses();
+    } catch {
+      setError('Ошибка публикации курса');
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!courseId) return;
+    const confirmed = await confirm({
+      title: 'Скрыть курс?',
+      message: 'Курс будет скрыт из общего доступа. Вы сможете опубликовать его снова.',
+      confirmText: 'Скрыть',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
+
+    try {
+      await unpublishCourse(courseId);
+      await fetchAuthorCourses();
+    } catch {
+      setError('Ошибка скрытия курса');
     }
   };
 
@@ -236,7 +294,21 @@ export const CourseManagePage = () => {
                   <IconBook className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">{course.name}</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-bold text-gray-900">{course.name}</h2>
+                    {course.isPublished && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                        <IconEye className="w-3 h-3" />
+                        Опубликован
+                      </span>
+                    )}
+                    {!course.isPublished && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-500 text-xs font-medium rounded-full">
+                        <IconEyeOff className="w-3 h-3" />
+                        Скрыт
+                      </span>
+                    )}
+                  </div>
                   <p className="text-sm text-gray-500">{course.description}</p>
                 </div>
               </div>
@@ -247,6 +319,24 @@ export const CourseManagePage = () => {
                 >
                   Просмотр
                 </Link>
+                {course.isPublished ? (
+                  <Button
+                    variant="outline"
+                    onClick={handleUnpublish}
+                    className="text-amber-600 border-amber-300 hover:bg-amber-50"
+                  >
+                    <IconEyeOff className="w-4 h-4" />
+                    Скрыть
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handlePublish}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    <IconEye className="w-4 h-4" />
+                    Опубликовать
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   onClick={handleDeleteCourse}
@@ -482,6 +572,8 @@ export const CourseManagePage = () => {
           )}
         </div>
       </main>
+
+      <ConfirmDialog />
     </div>
   );
 };

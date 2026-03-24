@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
-  variant?: "primary" | "secondary" | "outline";
+  variant?: "primary" | "secondary" | "outline" | "danger" | "warning";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
 }
@@ -28,6 +28,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl",
       secondary: "bg-gray-200 hover:bg-gray-300 text-gray-800",
       outline: "border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50",
+      danger: "bg-red-600 hover:bg-red-700 text-white shadow-lg hover:shadow-xl",
+      warning: "bg-amber-500 hover:bg-amber-600 text-white shadow-lg hover:shadow-xl",
     };
 
     const sizes = {

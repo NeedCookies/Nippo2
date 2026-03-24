@@ -14,6 +14,8 @@ interface ProfileState {
   createCourse: (data: CreateCourseRequest) => Promise<Course>;
   updateCourse: (id: string, data: CreateCourseRequest) => Promise<Course>;
   deleteCourse: (id: string) => Promise<void>;
+  publishCourse: (id: string) => Promise<Course>;
+  unpublishCourse: (id: string) => Promise<Course>;
   clearError: () => void;
 }
 
@@ -84,6 +86,42 @@ export const useProfileStore = create<ProfileState>((set) => ({
     set((state) => ({
       authorCourses: state.authorCourses.filter((c) => c.id !== id),
     }));
+  },
+
+  publishCourse: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const course = await coursesService.publishCourse(id);
+      set((state) => ({
+        authorCourses: state.authorCourses.map((c) => (c.id === id ? course : c)),
+        isLoading: false,
+      }));
+      return course;
+    } catch (error) {
+      set({
+        error: error instanceof Error ? error.message : "Ошибка публикации курса",
+        isLoading: false,
+      });
+      throw error;
+    }
+  },
+
+  unpublishCourse: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const course = await coursesService.unpublishCourse(id);
+      set((state) => ({
+        authorCourses: state.authorCourses.map((c) => (c.id === id ? course : c)),
+        isLoading: false,
+      }));
+      return course;
+    } catch (error) {
+      set({
+        error: error instanceof Error ? error.message : "Ошибка скрытия курса",
+        isLoading: false,
+      });
+      throw error;
+    }
   },
 
   clearError: () => {

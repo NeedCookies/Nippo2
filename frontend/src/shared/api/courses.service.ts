@@ -58,4 +58,14 @@ export const coursesService = {
   async restoreCourse(id: string) {
     await apiClient.patch(`/courses/${id}/restore`);
   },
+
+  async publishCourse(id: string) {
+    const response = await apiClient.patch<Course>(`/courses/${id}/publish`);
+    return response.data;
+  },
+
+  async unpublishCourse(id: string) {
+    const response = await apiClient.patch<Course>(`/courses/${id}/unpublish`);
+    return response.data;
+  },
 };
