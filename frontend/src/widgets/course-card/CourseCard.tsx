@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Course } from '../../shared/types';
+import { routes } from '../../shared/types/routes';
 import { IconBook, IconArrowRight } from '@tabler/icons-react';
 
 interface CourseCardProps {
@@ -11,7 +12,7 @@ export function CourseCard({ course }: CourseCardProps) {
 
   return (
     <Link
-      to={`/courses/${course.id}`}
+      to={routes.courseDetail(course.id)}
       className="group block bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden
                border border-gray-100 hover:border-blue-200 transform hover:-translate-y-1"
     >

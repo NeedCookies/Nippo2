@@ -5,6 +5,7 @@ import { useAuthStore } from '../../store/auth.store';
 import { useEnrollmentsStore } from '../../store/enrollments.store';
 import { ProfileForm } from './ProfileForm';
 import { Button } from '../../../shared/ui/Button';
+import { routes } from '../../../shared/types/routes';
 import { IconSchool, IconBook, IconPlus, IconArrowRight, IconClock, IconCheck } from '@tabler/icons-react';
 
 export const ProfilePage = () => {
@@ -111,7 +112,7 @@ export const ProfilePage = () => {
                   {enrollments.map((enrollment) => (
                     <Link
                       key={enrollment.id}
-                      to={`/courses/${enrollment.courseId}`}
+                      to={routes.courseDetail(enrollment.courseId)}
                       className="group block bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden
                                border border-gray-100 hover:border-green-200 transform hover:-translate-y-1"
                     >
@@ -215,7 +216,7 @@ export const ProfilePage = () => {
                     {authorCourses.map((course) => (
                       <Link
                         key={course.id}
-                        to={`/profile/courses/${course.id}`}
+                        to={routes.profileCourse(course.id)}
                         className="group block bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden
                                  border border-gray-100 hover:border-blue-200 transform hover:-translate-y-1"
                       >

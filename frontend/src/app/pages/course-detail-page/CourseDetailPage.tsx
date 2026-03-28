@@ -6,6 +6,7 @@ import { useEnrollmentsStore } from '../../store/enrollments.store';
 import { useAuthStore } from '../../store/auth.store';
 import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
 import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
+import { routes } from '../../../shared/types/routes';
 import type { Course, CourseWithModulesDto, LessonProgressResponse, LessonDetailDto } from '../../../shared/types';
 import { Link } from 'react-router-dom';
 import { IconArrowLeft, IconBook, IconLayoutDashboard, IconCircle, IconCircleCheck, IconClipboardCheck, IconPlayerPlay } from '@tabler/icons-react';
@@ -14,6 +15,7 @@ type CourseData = Course | CourseWithModulesDto;
 
 export function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const courseId = id ?? '';
   const [course, setCourse] = useState<CourseData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -376,7 +378,7 @@ export function CourseDetailPage() {
                               })}
                             </div>
                             <Link
-                              to={`/courses/${id}/learning-modules/${module.id}`}
+                              to={routes.learningModule(courseId, module.id)}
                               className="inline-flex items-center gap-2 w-full justify-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
                             >
                               <IconPlayerPlay className="w-4 h-4" />
@@ -462,7 +464,7 @@ export function CourseDetailPage() {
                             </div>
                             {isEnrolled && (
                               <Link
-                                to={`/courses/${id}/test-modules/${module.id}`}
+                                to={routes.testModule(courseId, module.id)}
                                 className="inline-flex items-center gap-2 w-full justify-center px-4 py-2 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition-colors"
                               >
                                 <IconPlayerPlay className="w-4 h-4" />

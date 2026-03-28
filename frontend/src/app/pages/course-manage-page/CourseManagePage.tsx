@@ -7,6 +7,7 @@ import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
 import { useConfirm } from '../../../shared/hooks/useConfirm';
+import { routes } from '../../../shared/types/routes';
 import {
   IconBook,
   IconArrowLeft,
@@ -314,7 +315,7 @@ export const CourseManagePage = () => {
               </div>
               <div className="flex gap-2">
                 <Link
-                  to={`/courses/${courseId}`}
+                  to={routes.courseDetail(courseId!)}
                   className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   Просмотр
@@ -457,8 +458,8 @@ export const CourseManagePage = () => {
                         <Link
                           to={
                             module.type === 'learning'
-                              ? `/profile/courses/${courseId}/learning-modules/${module.id}/edit`
-                              : `/profile/courses/${courseId}/test-modules/${module.id}/edit`
+                              ? routes.learningModuleEdit(courseId!, module.id)
+                              : routes.testModuleEdit(courseId!, module.id)
                           }
                           className={`p-2 rounded-lg transition-colors ${
                             module.type === 'learning'

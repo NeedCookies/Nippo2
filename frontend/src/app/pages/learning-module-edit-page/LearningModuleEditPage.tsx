@@ -8,6 +8,7 @@ import { Button } from "../../../shared/ui/Button";
 import { Input } from "../../../shared/ui/Input";
 import { Card } from "../../../shared/ui/Card";
 import { ErrorMessage } from "../../../shared/ui/ErrorMessage";
+import { routes } from "../../../shared/types/routes";
 import {
   IconArrowLeft,
   IconPlus,
@@ -203,7 +204,7 @@ export const LearningModuleEditPage = () => {
                 </div>
               </div>
               <Link
-                to={`/profile/courses/${courseId}`}
+                to={routes.profileCourse(courseId!)}
                 className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
               >
                 К управлению курсом

@@ -5,6 +5,7 @@ import { gradingService, type StudentAnswerDto } from '../../../shared/api/gradi
 import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
 import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
 import { Button } from '../../../shared/ui/Button';
+import { routes } from '../../../shared/types/routes';
 import {
   IconArrowLeft,
   IconClipboardCheck,
@@ -140,7 +141,7 @@ export function TestModuleGradingPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-4 flex items-center justify-between">
             <Link
-              to={`/courses/${courseId}/edit`}
+              to={routes.profileCourse(courseId!)}
               className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors"
             >
               <IconArrowLeft className="w-5 h-5" />
@@ -190,7 +191,7 @@ export function TestModuleGradingPage() {
                 return (
                   <Link
                     key={question.id}
-                    to={`/courses/${courseId}/testmodules/${moduleId}/grading/${question.id}`}
+                    to={routes.testModuleGrading(courseId!, moduleId!, question.id)}
                     className={`block p-4 hover:bg-gray-50 transition-colors ${
                       questionId === question.id ? 'bg-purple-50' : ''
                     }`}

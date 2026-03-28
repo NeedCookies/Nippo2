@@ -4,6 +4,7 @@ import { coursesService } from '../../../shared/api/services';
 import { useEnrollmentsStore } from '../../store/enrollments.store';
 import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
 import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
+import { routes } from '../../../shared/types/routes';
 import type { CourseWithModulesDto } from '../../../shared/types';
 import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 
@@ -83,7 +84,7 @@ export function LearningModulePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-4 flex items-center justify-between">
             <Link
-              to={`/courses/${courseId}`}
+              to={routes.courseDetail(courseId!)}
               className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors"
             >
               <IconArrowLeft className="w-5 h-5" />

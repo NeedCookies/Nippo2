@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { testModulesService } from '../../../shared/api/services';
+import { routes } from '../../../shared/types/routes';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';
@@ -191,7 +192,7 @@ export const TestModuleEditPage = () => {
                 </div>
               </div>
               <Link
-                to={`/profile/courses/${courseId}`}
+                to={routes.profileCourse(courseId!)}
                 className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
               >
                 К управлению курсом
@@ -281,7 +282,7 @@ export const TestModuleEditPage = () => {
                       <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                         {question.isOpenEnded && (
                           <Link
-                            to={`/profile/courses/${courseId}/test-modules/${moduleId}/grading/${question.id}`}
+                            to={routes.testModuleGrading(courseId!, moduleId!, question.id)}
                             className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                             title="Проверить ответы"
                           >
