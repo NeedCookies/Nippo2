@@ -6,6 +6,8 @@ import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
+import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
+import { NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
 import {
   IconArrowLeft,
   IconPlus,
@@ -147,21 +149,14 @@ export const TestModuleEditPage = () => {
   };
 
   if (!module) {
+    if (isLoading) {
+      return <LoadingPage />;
+    }
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center justify-center">
-        <div className="text-center">
-          {isLoading ? (
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
-          ) : (
-            <>
-              <h2 className="text-xl font-bold text-gray-900">Тестовый модуль не найден</h2>
-              <Button onClick={handleCancel} className="mt-4">
-                Назад к курсу
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      <NotFoundDisplay 
+        title="Тестовый модуль не найден" 
+        message="Запрошенный тестовый модуль не существует" 
+      />
     );
   }
 

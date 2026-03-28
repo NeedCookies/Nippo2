@@ -6,6 +6,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Card } from '../../../shared/ui/Card';
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
+import { NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
 import { useConfirm } from '../../../shared/hooks/useConfirm';
 import { routes } from '../../../shared/types/routes';
 import {
@@ -264,14 +265,10 @@ export const CourseManagePage = () => {
 
   if (!course) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-gray-900">Курс не найден</h2>
-          <Button onClick={handleCancel} className="mt-4">
-            Назад к профилю
-          </Button>
-        </div>
-      </div>
+      <NotFoundDisplay 
+        title="Курс не найден" 
+        message="Запрошенный курс не существует или у вас нет доступа" 
+      />
     );
   }
 
