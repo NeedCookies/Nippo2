@@ -12,8 +12,19 @@ public sealed record TestModuleDto(
     IReadOnlyCollection<QuestionDto> Questions
 );
 
-public sealed record QuestionDto(Guid Id, string QuestionText, int? Order, string? RightAnswer = null);
+public sealed record QuestionDto(
+    Guid Id,
+    string QuestionText,
+    int? Order,
+    string? RightAnswer = null,
+    bool IsOpenEnded = false
+);
 
-public sealed record CreateQuestionRequest(string QuestionText, string RightAnswer);
+public sealed record CreateQuestionRequest(string QuestionText, string? RightAnswer = null, bool IsOpenEnded = false);
 
-public sealed record UpdateQuestionRequest(Guid QuestionId, string? QuestionText = null, string? RightAnswer = null);
+public sealed record UpdateQuestionRequest(
+    Guid QuestionId,
+    string? QuestionText = null,
+    string? RightAnswer = null,
+    bool? IsOpenEnded = null
+);

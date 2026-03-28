@@ -12,6 +12,7 @@ import {
   IconEdit,
   IconTestPipe,
   IconCheck,
+  IconClipboardCheck,
 } from '@tabler/icons-react';
 import type {
   TestModuleDto,
@@ -23,6 +24,7 @@ import type {
 interface QuestionFormData {
   questionText: string;
   rightAnswer: string;
+  isOpenEnded: boolean;
 }
 
 export const TestModuleEditPage = () => {
@@ -37,6 +39,7 @@ export const TestModuleEditPage = () => {
   const [questionFormData, setQuestionFormData] = useState<QuestionFormData>({
     questionText: '',
     rightAnswer: '',
+    isOpenEnded: false,
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -71,10 +74,11 @@ export const TestModuleEditPage = () => {
     try {
       const data: CreateQuestionRequest = {
         questionText: questionFormData.questionText,
-        rightAnswer: questionFormData.rightAnswer,
+        rightAnswer: questionFormData.rightAnswer || undefined,
+        isOpenEnded: questionFormData.isOpenEnded,
       };
       const newQuestion = await testModulesService.createQuestion(courseId, moduleId, data);
-      setQuestions([...questions, newQuestion as QuestionDto]);
+      setQuestions([...questions, newQuestion]);
       resetQuestionForm();
     } catch {
       setError('Ошибка создания вопроса');
@@ -89,14 +93,15 @@ export const TestModuleEditPage = () => {
       const data: UpdateQuestionRequest = {
         questionId: questionId,
         questionText: questionFormData.questionText,
-        rightAnswer: questionFormData.rightAnswer,
+        rightAnswer: questionFormData.rightAnswer || undefined,
+        isOpenEnded: questionFormData.isOpenEnded,
       };
       const updatedQuestion = await testModulesService.updateQuestion(
         courseId,
         moduleId,
         data
       );
-      setQuestions(questions.map((q) => (q.id === questionId ? (updatedQuestion as QuestionDto) : q)));
+      setQuestions(questions.map((q) => (q.id === questionId ? updatedQuestion : q)));
       resetQuestionForm();
     } catch {
       setError('Ошибка обновления вопроса');
@@ -119,6 +124,7 @@ export const TestModuleEditPage = () => {
     setQuestionFormData({
       questionText: question.questionText,
       rightAnswer: question.rightAnswer || '',
+      isOpenEnded: question.isOpenEnded,
     });
     setEditingQuestionId(question.id);
     setShowQuestionForm(true);
@@ -128,6 +134,7 @@ export const TestModuleEditPage = () => {
     setQuestionFormData({
       questionText: '',
       rightAnswer: '',
+      isOpenEnded: false,
     });
     setEditingQuestionId(null);
     setShowQuestionForm(false);
@@ -256,13 +263,31 @@ export const TestModuleEditPage = () => {
                           {index + 1}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-medium text-gray-900 truncate">{question.questionText}</h4>
-                          <p className="text-sm text-emerald-600 font-medium">
-                            Ответ: {question.rightAnswer}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-medium text-gray-900 truncate">{question.questionText}</h4>
+                            {question.isOpenEnded && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
+                                Открытый
+                              </span>
+                            )}
+                          </div>
+                          {!question.isOpenEnded && (
+                            <p className="text-sm text-emerald-600 font-medium">
+                              Ответ: {question.rightAnswer}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                        {question.isOpenEnded && (
+                          <Link
+                            to={`/profile/courses/${courseId}/test-modules/${moduleId}/grading/${question.id}`}
+                            className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                            title="Проверить ответы"
+                          >
+                            <IconClipboardCheck className="w-4 h-4" />
+                          </Link>
+                        )}
                         <button
                           onClick={() => handleEditQuestion(question)}
                           className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
@@ -302,6 +327,21 @@ export const TestModuleEditPage = () => {
                     required
                   />
 
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="isOpenEnded"
+                      checked={questionFormData.isOpenEnded}
+                      onChange={(e) =>
+                        setQuestionFormData((prev) => ({ ...prev, isOpenEnded: e.target.checked }))
+                      }
+                      className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500"
+                    />
+                    <label htmlFor="isOpenEnded" className="text-sm font-medium text-gray-700">
+                      Вопрос с открытым ответом (проверяется автором)
+                    </label>
+                  </div>
+
                   <Input
                     label="Правильный ответ"
                     value={questionFormData.rightAnswer}
@@ -309,7 +349,9 @@ export const TestModuleEditPage = () => {
                       setQuestionFormData((prev) => ({ ...prev, rightAnswer: e.target.value }))
                     }
                     placeholder="Правильный ответ"
-                    required
+                    title={questionFormData.isOpenEnded ? "Не доступен для вопросов с открытым ответом" : undefined}
+                    required={!questionFormData.isOpenEnded}
+                    disabled={questionFormData.isOpenEnded}
                   />
 
                   <div className="flex gap-2 pt-4">

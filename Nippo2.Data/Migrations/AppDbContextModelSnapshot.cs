@@ -403,6 +403,9 @@ namespace Nippo2.Data.Migrations
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
 
+                    b.Property<bool>("IsOpenEnded")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("QuestionText")
                         .IsRequired()
                         .HasColumnType("text");
@@ -430,7 +433,16 @@ namespace Nippo2.Data.Migrations
                     b.Property<Guid>("EnrollmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsGraded")
                         .HasColumnType("boolean");
 
                     b.Property<Guid>("QuestionId")

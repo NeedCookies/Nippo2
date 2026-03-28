@@ -31,4 +31,10 @@ public interface ICourseEnrollmentRepository
     Task<IEnumerable<QuestionAttempt>> GetQuestionAttemptsAsync(Guid enrollmentId, Guid questionId);
 
     Task<IEnumerable<QuestionAttempt>> GetAllQuestionAttemptsAsync(Guid enrollmentId);
+
+    Task<IEnumerable<QuestionAttempt>> GetQuestionAttemptsByQuestionIdAsync(Guid questionId);
+
+    Task<QuestionAttempt?> GetQuestionAttemptByIdAsync(Guid attemptId);
+
+    Task GradeAnswerAsync(Guid attemptId, int grade);
 }

@@ -3,6 +3,31 @@ using Nippo2.Domain.Models.CourseAggregate;
 
 namespace Nippo2.Data.Repositories;
 
+/// <summary>
+/// Репозиторий для управления записями студентов на курсы и их прогрессом.
+/// </summary>
+/// <remarks>
+/// <b>Типы вопросов в системе:</b>
+/// <list type="number">
+///     <item>
+///         <term>Обычные вопросы (IsOpenEnded = false)</term>
+///         <description>
+///             Вопросы с автоматической проверкой. Студент отправляет ответ, система
+///             сравнивает его с правильным ответом (RightAnswer) без учета регистра.
+///             При правильном ответе IsCorrect = true.
+///         </description>
+///     </item>
+///     <item>
+///         <term>Открытые вопросы (IsOpenEnded = true)</term>
+///         <description>
+///             Вопросы с ручной проверкой автором курса. Студент отправляет ответ,
+///             но автоматическая проверка не выполняется (IsCorrect всегда false).
+///             Автор курса позже оценивает ответ вручную (Grade: 0-100).
+///             После выставления оценки: IsGraded = true, GradedAt = дата проверки.
+///         </description>
+///     </item>
+/// </list>
+/// </remarks>
 public class CourseEnrollmentRepository : ICourseEnrollmentRepository
 {
     private readonly AppDbContext _db;
@@ -12,6 +37,13 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
         _db = db;
     }
 
+    /// <summary>
+    /// Записывает студента на курс. При повторной записи (если студент ранее отписался)
+    /// реактивирует существующую запись, удаляя старый прогресс.
+    /// </summary>
+    /// <param name="userId">ID пользователя</param>
+    /// <param name="courseId">ID курса</param>
+    /// <returns>Созданная или реактивированная запись на курс</returns>
     public async Task<CourseEnrollment> EnrollAsync(Guid userId, Guid courseId)
     {
         var existingEnrollment = await _db
@@ -34,11 +66,23 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
         return result.Entity;
     }
 
+    /// <summary>
+    /// Проверяет, записан ли пользователь на курс.
+    /// </summary>
+    /// <param name="userId">ID пользователя</param>
+    /// <param name="courseId">ID курса</param>
+    /// <returns>true, если пользователь активен на курсе</returns>
     public async Task<bool> IsEnrolledAsync(Guid userId, Guid courseId)
     {
         return await _db.CourseEnrollments.AnyAsync(e => e.UserId == userId && e.CourseId == courseId && e.IsActive);
     }
 
+    /// <summary>
+    /// Получает активную запись студента на курс вместе с прогрессом по урокам.
+    /// </summary>
+    /// <param name="userId">ID пользователя</param>
+    /// <param name="courseId">ID курса</param>
+    /// <returns>Запись на курс или null, если не найдена</returns>
     public async Task<CourseEnrollment?> GetEnrollmentAsync(Guid userId, Guid courseId)
     {
         return await _db
@@ -116,18 +160,36 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
         );
     }
 
+    /// <summary>
+    /// Отправляет ответ студента на вопрос.
+    /// </summary>
+    /// <remarks>
+    /// <b>Логика проверки:</b>
+    /// <ul>
+    ///     <li>Для обычных вопросов (IsOpenEnded = false): автоматическая проверка через CompareAnswer</li>
+    ///     <li>Для открытых вопросов (IsOpenEnded = true): IsCorrect всегда false, требуется ручная проверка автором</li>
+    /// </ul>
+    /// </remarks>
+    /// <param name="enrollmentId">ID записи студента на курс</param>
+    /// <param name="questionId">ID вопроса</param>
+    /// <param name="answer">Текст ответа студента</param>
+    /// <returns>Созданная попытка ответа</returns>
+    /// <exception cref="ArgumentException">Если вопрос не найден</exception>
     public async Task<QuestionAttempt> SubmitAnswerAsync(Guid enrollmentId, Guid questionId, string answer)
     {
         var question = await _db.Questions.FindAsync(questionId);
         if (question == null)
             throw new ArgumentException($"Question with ID {questionId} not found");
 
-        var isCorrect = question.CheckAnswer(answer);
-
         var attempt = new QuestionAttempt(enrollmentId, questionId, answer);
-        if (isCorrect)
+
+        if (!question.IsOpenEnded)
         {
-            attempt.MarkCorrect();
+            var isCorrect = question.CheckAnswer(answer);
+            if (isCorrect)
+            {
+                attempt.MarkCorrect();
+            }
         }
 
         var result = await _db.QuestionAttempts.AddAsync(attempt);
@@ -161,5 +223,54 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     public async Task<IEnumerable<QuestionAttempt>> GetAllQuestionAttemptsAsync(Guid enrollmentId)
     {
         return await _db.QuestionAttempts.Where(a => a.EnrollmentId == enrollmentId).ToListAsync();
+    }
+
+    /// <summary>
+    /// Получает все попытки ответов студентов на конкретный вопрос.
+    /// Используется автором курса для проверки открытых вопросов.
+    /// </summary>
+    /// <param name="questionId">ID вопроса</param>
+    /// <returns>Список попыток с данными о студентах</returns>
+    public async Task<IEnumerable<QuestionAttempt>> GetQuestionAttemptsByQuestionIdAsync(Guid questionId)
+    {
+        return await _db
+            .QuestionAttempts.Include(a => a.Enrollment)
+                .ThenInclude(e => e.User)
+            .Where(a => a.QuestionId == questionId)
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync();
+    }
+
+    public async Task<QuestionAttempt?> GetQuestionAttemptByIdAsync(Guid attemptId)
+    {
+        return await _db
+            .QuestionAttempts.Include(a => a.Enrollment)
+                .ThenInclude(e => e.User)
+            .FirstOrDefaultAsync(a => a.Id == attemptId);
+    }
+
+    /// <summary>
+    /// Выставляет оценку за ответ студента на открытый вопрос.
+    /// </summary>
+    /// <remarks>
+    /// После выставления оценки устанавливаются поля:
+    /// <ul>
+    ///     <li>Grade = оценка (0-100)</li>
+    ///     <li>IsGraded = true</li>
+    ///     <li>GradedAt = текущее время UTC</li>
+    /// </ul>
+    /// </remarks>
+    /// <param name="attemptId">ID попытки ответа</param>
+    /// <param name="grade">Оценка (0-100)</param>
+    /// <exception cref="ArgumentException">Если попытка не найдена</exception>
+    /// <returns>Task</returns>
+    public async Task GradeAnswerAsync(Guid attemptId, int grade)
+    {
+        var attempt = await _db.QuestionAttempts.FindAsync(attemptId);
+        if (attempt == null)
+            throw new ArgumentException($"Attempt with ID {attemptId} not found");
+
+        attempt.GradeAnswer(grade);
+        await _db.SaveChangesAsync();
     }
 }

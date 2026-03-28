@@ -48,11 +48,13 @@ export interface UpdateTestModuleRequest {
 
 export interface CreateQuestionRequest {
   questionText: string;
-  rightAnswer: string;
+  rightAnswer?: string;
+  isOpenEnded: boolean;
 }
 
 export interface UpdateQuestionRequest {
   questionId: string;
   questionText?: string;
   rightAnswer?: string;
+  isOpenEnded?: boolean;
 }

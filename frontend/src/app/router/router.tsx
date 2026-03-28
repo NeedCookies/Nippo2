@@ -9,6 +9,7 @@ import { ProfilePage } from "../pages/profile-page";
 import { CourseForm } from "../pages/course-edit-page";
 import { CourseManagePage } from "../pages/course-manage-page";
 import { TestModuleEditPage } from "../pages/test-module-edit-page";
+import { TestModuleGradingPage } from "../pages";
 import { LearningModuleEditPage } from "../pages/learning-module-edit-page";
 import { LearningModulePage } from "../pages/learning-module-page/LearningModulePage";
 import { TestModulePage } from "../pages/test-module-page/TestModulePage";
@@ -57,6 +58,10 @@ export const router = createBrowserRouter([
   {
     path: "/profile/courses/:courseId/test-modules/:moduleId/edit",
     element: <TestModuleEditPage />,
+  },
+  {
+    path: "/profile/courses/:courseId/test-modules/:moduleId/grading/:questionId?",
+    element: <TestModuleGradingPage />,
   },
   {
     path: "/profile/courses/:courseId/learning-modules/:moduleId/edit",

@@ -15,7 +15,8 @@ public class QuestionsController(
     ICourseRepository courseRepository,
     IStandardRepository<Question> questionRepository,
     ITestModuleRepository testModuleRepository,
-    ILogger<TestModulesController> logger
+    ICourseEnrollmentRepository enrollmentRepository,
+    ILogger<QuestionsController> logger
 ) : ControllerBase
 {
     /// <summary>
@@ -31,7 +32,7 @@ public class QuestionsController(
 
         var questions = module
             .Questions.OrderBy(q => q.OrderNumber)
-            .Select(q => new QuestionDto(q.Id, q.QuestionText, q.OrderNumber, q.RightAnswer));
+            .Select(q => new QuestionDto(q.Id, q.QuestionText, q.OrderNumber, q.RightAnswer, q.IsOpenEnded));
 
         return Ok(questions);
     }
@@ -82,10 +83,15 @@ public class QuestionsController(
         if (string.IsNullOrWhiteSpace(request.QuestionText))
             return BadRequest("Текст вопроса обязателен");
 
-        if (string.IsNullOrWhiteSpace(request.RightAnswer))
-            return BadRequest("Правильный ответ обязателен");
+        if (!request.IsOpenEnded && string.IsNullOrWhiteSpace(request.RightAnswer))
+            return BadRequest("Правильный ответ обязателен для обычного вопроса");
 
-        var question = new Question(request.QuestionText, request.RightAnswer, module);
+        var question = new Question(
+            request.QuestionText,
+            request.RightAnswer ?? string.Empty,
+            module,
+            request.IsOpenEnded
+        );
         module.AddQuestionToModule(question);
 
         await testModuleRepository.AddQuestionAsync(module, question);
@@ -180,6 +186,94 @@ public class QuestionsController(
         logger.LogInformation("Вопрос {QuestionId} удалён пользователем {UserId}", question.Id, userId);
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// GET /api/courses/{courseId}/testmodules/{moduleId}/questions/{questionId}/answers - Get all student answers for a question.
+    /// </summary>
+    [HttpGet("{questionId:guid}/answers")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<IEnumerable<StudentAnswerDto>>> GetStudentAnswers(
+        Guid courseId,
+        Guid moduleId,
+        Guid questionId
+    )
+    {
+        var userId = GetCurrentUserId();
+        var course = await courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав");
+
+        var question = await questionRepository.FirstOrDefaultAsync(q => q.Id == questionId);
+
+        if (question == null || question.TestModuleId != moduleId)
+            return NotFound($"Вопрос с ID {questionId} не найден");
+
+        var attempts = await enrollmentRepository.GetQuestionAttemptsByQuestionIdAsync(questionId);
+
+        var answers = attempts.Select(a => new StudentAnswerDto(
+            a.Id,
+            a.EnrollmentId,
+            a.Enrollment.User.FirstName + " " + a.Enrollment.User.LastName,
+            a.Enrollment.User.Email ?? string.Empty,
+            a.Answer,
+            a.Grade,
+            a.IsGraded,
+            a.GradedAt,
+            a.CreatedAt
+        ));
+
+        return Ok(answers);
+    }
+
+    /// <summary>
+    /// POST /api/courses/{courseId}/testmodules/{moduleId}/questions/{questionId}/answers/{attemptId}/grade - Grade a student answer.
+    /// </summary>
+    [HttpPost("{questionId:guid}/answers/{attemptId:guid}/grade")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult> GradeStudentAnswer(
+        Guid courseId,
+        Guid moduleId,
+        Guid questionId,
+        Guid attemptId,
+        [FromBody] GradeAnswerRequest request
+    )
+    {
+        var userId = GetCurrentUserId();
+        var course = await courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав");
+
+        var question = await questionRepository.FirstOrDefaultAsync(q => q.Id == questionId);
+
+        if (question == null || question.TestModuleId != moduleId)
+            return NotFound($"Вопрос с ID {questionId} не найден");
+
+        if (!question.IsOpenEnded)
+            return BadRequest("Оценивание доступно только для открытых вопросов");
+
+        if (request.Grade < 2 || request.Grade > 5)
+            return BadRequest("Оценка должна быть от 2 до 5");
+
+        try
+        {
+            await enrollmentRepository.GradeAnswerAsync(attemptId, request.Grade);
+        }
+        catch (ArgumentException)
+        {
+            return NotFound($"Попытка с ID {attemptId} не найдена");
+        }
+
+        logger.LogInformation(
+            "Ответ студента {AttemptId} оценён на {Grade} пользователем {UserId}",
+            attemptId,
+            request.Grade,
+            userId
+        );
+
+        return Ok();
     }
 
     private Guid GetCurrentUserId()

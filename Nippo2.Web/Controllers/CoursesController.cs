@@ -109,7 +109,8 @@ public class CoursesController : ControllerBase
                 m.ModuleOrderNumber,
                 m.IsActive,
                 m.MaxAttempts,
-                m.Questions.Select(q => new QuestionDetailDto(q.Id, q.QuestionText, q.OrderNumber ?? 0)).ToList()
+                m.Questions.Select(q => new QuestionDetailDto(q.Id, q.QuestionText, q.OrderNumber ?? 0, q.IsOpenEnded))
+                    .ToList()
             ))
             .ToList();
 

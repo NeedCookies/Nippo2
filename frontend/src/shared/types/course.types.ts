@@ -70,10 +70,14 @@ export interface TestModuleWithQuestionsDto {
   questions: QuestionDetailDto[];
 }
 
+/**
+ * Сводная информация о вопросе, которая не должна содержать ответа на него
+ */
 export interface QuestionDetailDto {
   id: string;
   questionText: string;
   orderNumber: number;
+  isOpenEnded: boolean;
 }
 
 export interface LearningModule extends ModuleBase {
@@ -166,6 +170,7 @@ export interface QuestionDto {
   questionText: string;
   orderNumber: number;
   rightAnswer?: string;
+  isOpenEnded: boolean;
 }
 
 // Параметры для запроса курсов
@@ -199,4 +204,5 @@ export interface QuestionAnswerResponse {
   userAnswer: string;
   isCorrect: boolean;
   remainingAttempts: number;
+  isOpenEnded: boolean;
 }

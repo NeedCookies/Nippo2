@@ -12,6 +12,9 @@ export interface QuestionAttemptInfo {
   isCorrect: boolean;
   attemptsCount: number;
   lastAttemptAt: string;
+  grade?: number;
+  isGraded: boolean;
+  gradedAt?: string;
 }
 
 export interface TestModuleProgress {

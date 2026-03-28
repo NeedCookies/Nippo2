@@ -7,13 +7,16 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 /// </summary>
 public class Question : BaseEntity
 {
-    public Question(string question, string rightAnswer, TestModule testModule)
+    public Question(string question, string rightAnswer, TestModule testModule, bool isOpenEnded = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(question.Trim());
-        ArgumentException.ThrowIfNullOrWhiteSpace(rightAnswer.Trim());
+
+        if (!isOpenEnded)
+            ArgumentException.ThrowIfNullOrWhiteSpace(rightAnswer.Trim());
 
         QuestionText = question.Trim();
-        RightAnswer = rightAnswer.Trim();
+        RightAnswer = rightAnswer?.Trim() ?? string.Empty;
+        IsOpenEnded = isOpenEnded;
 
         TestModuleId = testModule.Id;
         TestModule = testModule;
@@ -33,6 +36,8 @@ public class Question : BaseEntity
     /// </summary>
     public string RightAnswer { get; private set; } = null!;
 
+    public bool IsOpenEnded { get; private set; }
+
     public int? OrderNumber => TestModule.GetItemOrderNumber(Id);
 
     public bool CheckAnswer(string answer)
@@ -44,6 +49,8 @@ public class Question : BaseEntity
     {
         ChangeQuestionText(request.QuestionText);
         ChangeRightAnswer(request.RightAnswer);
+        if (request.IsOpenEnded.HasValue)
+            ChangeIsOpenEnded(request.IsOpenEnded.Value);
         return this;
     }
 
@@ -59,11 +66,21 @@ public class Question : BaseEntity
 
     public void ChangeRightAnswer(string? newAnswer)
     {
-        if (string.IsNullOrWhiteSpace(newAnswer))
+        if (!IsOpenEnded && string.IsNullOrWhiteSpace(newAnswer))
             throw new ArgumentNullException(newAnswer);
-        if (newAnswer.Trim() == RightAnswer)
+        if (newAnswer?.Trim() == RightAnswer)
             return;
 
-        RightAnswer = newAnswer.Trim();
+        RightAnswer = newAnswer?.Trim() ?? string.Empty;
+    }
+
+    public void ChangeIsOpenEnded(bool isOpenEnded)
+    {
+        if (IsOpenEnded == isOpenEnded)
+            return;
+
+        IsOpenEnded = isOpenEnded;
+        if (isOpenEnded)
+            RightAnswer = string.Empty;
     }
 }

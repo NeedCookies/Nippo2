@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nippo2.Data.Repositories;
+using Nippo2.Domain.Models.CourseAggregate;
 using Nippo2.Web.DTOs.Course;
 
 namespace Nippo2.Web.Controllers;
@@ -14,16 +15,19 @@ public class EnrollmentsController : ControllerBase
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly ICourseRepository _courseRepository;
     private readonly ILearningModuleRepository _learningModuleRepository;
+    private readonly IStandardRepository<Question> _questionRepository;
     private readonly ILogger<EnrollmentsController> _logger;
 
     public EnrollmentsController(
         ICourseEnrollmentRepository enrollmentRepository,
         ICourseRepository courseRepository,
         ILearningModuleRepository learningModuleRepository,
+        IStandardRepository<Question> questionRepository,
         ILogger<EnrollmentsController> logger
     )
     {
         _enrollmentRepository = enrollmentRepository;
+        _questionRepository = questionRepository;
         _courseRepository = courseRepository;
         _learningModuleRepository = learningModuleRepository;
         _logger = logger;
@@ -253,13 +257,17 @@ public class EnrollmentsController : ControllerBase
             request.QuestionId
         );
 
+        var question = await _questionRepository.FirstOrDefaultAsync(q => q.Id == request.QuestionId);
+        var isOpenEnded = question?.IsOpenEnded ?? false;
+
         return Ok(
             new QuestionAnswerResponse(
                 attempt.Id,
                 attempt.QuestionId,
                 attempt.Answer,
                 attempt.IsCorrect,
-                newRemainingAttempts
+                newRemainingAttempts,
+                isOpenEnded
             )
         );
     }
@@ -280,13 +288,20 @@ public class EnrollmentsController : ControllerBase
 
         var attemptsByQuestion = attempts
             .GroupBy(a => a.QuestionId)
-            .Select(g => new QuestionAttemptDto(
-                g.Key,
-                g.OrderByDescending(a => a.CreatedAt).First().Answer,
-                g.OrderByDescending(a => a.CreatedAt).First().IsCorrect,
-                g.Count(),
-                g.Max(a => a.CreatedAt)
-            ))
+            .Select(g =>
+            {
+                var latest = g.OrderByDescending(a => a.CreatedAt).First();
+                return new QuestionAttemptDto(
+                    g.Key,
+                    latest.Answer,
+                    latest.IsCorrect,
+                    g.Count(),
+                    g.Max(a => a.CreatedAt),
+                    latest.Grade,
+                    latest.IsGraded,
+                    latest.GradedAt
+                );
+            })
             .ToList();
 
         return Ok(attemptsByQuestion);

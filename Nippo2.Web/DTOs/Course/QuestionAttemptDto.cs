@@ -5,5 +5,8 @@ public record QuestionAttemptDto(
     string LastAnswer,
     bool IsCorrect,
     int AttemptsCount,
-    DateTime LastAttemptAt
+    DateTime LastAttemptAt,
+    int? Grade = null,
+    bool IsGraded = false,
+    DateTime? GradedAt = null
 );

@@ -13,6 +13,10 @@ interface AnswerResult {
   isCorrect: boolean;
   remainingAttempts: number;
   userAnswer: string;
+  isOpenEnded: boolean;
+  grade?: number;
+  isGraded: boolean;
+  gradedAt?: string;
   error?: string;
 }
 
@@ -40,7 +44,7 @@ export function TestModulePage() {
         setCourse(courseData);
 
         const attempts = await enrollmentsService.getQuestionAttempts(courseId);
-        
+
         if (attempts.length > 0 && courseData.testModules) {
           const testModule = courseData.testModules.find(m => m.id === moduleId);
           const maxAttempts = testModule?.maxAttempts || 3;
@@ -49,13 +53,23 @@ export function TestModulePage() {
           const answersMap: Record<string, string> = {};
 
           for (const attempt of attempts) {
-            if (!testModule?.questions?.find(q => q.id === attempt.questionId)) continue;
+            const question = testModule?.questions?.find(q => q.id === attempt.questionId);
+            if (!question) continue;
 
-            const remaining = Math.max(0, maxAttempts - attempt.attemptsCount);
+            let remaining: number;
+            if (question.isOpenEnded) {
+              remaining = attempt.attemptsCount > 0 ? 0 : 1;
+            } else {
+              remaining = Math.max(0, maxAttempts - attempt.attemptsCount);
+            }
             results[attempt.questionId] = {
               isCorrect: attempt.isCorrect,
               remainingAttempts: remaining,
               userAnswer: attempt.lastAnswer,
+              isOpenEnded: question.isOpenEnded,
+              grade: attempt.grade,
+              isGraded: attempt.isGraded,
+              gradedAt: attempt.gradedAt,
             };
             answersMap[attempt.questionId] = attempt.lastAnswer;
           }
@@ -138,10 +152,13 @@ export function TestModulePage() {
           isCorrect: result.isCorrect,
           remainingAttempts: result.remainingAttempts,
           userAnswer: result.userAnswer,
+          isOpenEnded: result.isOpenEnded,
+          grade: undefined,
+          isGraded: false,
         },
       }));
 
-      if (result.isCorrect) {
+      if (result.isCorrect && !result.isOpenEnded) {
         setAnswers(prev => ({ ...prev, [currentQuestion.id]: '' }));
       }
     } catch (err: unknown) {
@@ -159,6 +176,9 @@ export function TestModulePage() {
           isCorrect: false,
           remainingAttempts: 0,
           userAnswer: answers[currentQuestion.id] || '',
+          isOpenEnded: currentQuestion.isOpenEnded,
+          grade: undefined,
+          isGraded: false,
           error: errorMessage,
         },
       }));
@@ -208,6 +228,13 @@ export function TestModulePage() {
         {/* Question Card */}
         <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
           <div className="p-8">
+            {currentQuestion.isOpenEnded && (
+              <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
+                <p className="text-sm font-medium text-amber-800">
+                  Это вопрос с открытым ответом. Ваш ответ будет проверен автором курса вручную.
+                </p>
+              </div>
+            )}
             <p className="text-lg text-gray-700 leading-relaxed">
               {currentQuestion.questionText}
             </p>
@@ -221,7 +248,7 @@ export function TestModulePage() {
           )}
 
           {/* Answer Feedback (only when attempts remaining) */}
-          {currentResult && !currentResult.isCorrect && currentResult.remainingAttempts > 0 && (
+          {currentResult && !currentResult.isCorrect && currentResult.remainingAttempts > 0 && !currentResult.isOpenEnded && (
             <div className="px-8 py-4 border-t bg-red-50">
               <div className="flex items-start gap-3 text-red-700">
                 <IconX className="w-6 h-6 flex-shrink-0 mt-0.5" />
@@ -235,8 +262,43 @@ export function TestModulePage() {
             </div>
           )}
 
-          {/* Answer Input */}
-          {currentResult && currentResult.remainingAttempts === 0 && (
+          {/* Open-ended question feedback - waiting for review */}
+          {currentResult && currentResult.isOpenEnded && currentResult.userAnswer && !currentResult.isGraded && (
+            <div className="px-8 py-4 border-t bg-amber-50">
+              <div className="flex items-start gap-3 text-amber-700">
+                <IconClipboardCheck className="w-6 h-6 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium">Ответ отправлен на проверку</p>
+                  <p className="text-sm mt-1">
+                    Автор курса проверит ваш ответ и выставит оценку.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Open-ended question - grade received */}
+          {currentResult && currentResult.isGraded && currentResult.grade !== undefined && (
+            <div className={`px-8 py-4 border-t ${currentResult.grade >= 3 ? 'bg-green-50' : 'bg-red-50'}`}>
+              <div className="flex items-start gap-3 text-green-700">
+                <IconCheck className="w-6 h-6 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium">Ваш ответ проверен</p>
+                  <p className="text-sm mt-1">
+                    Оценка: {currentResult.grade} ({currentResult.grade >= 3 ? 'Зачтено' : 'Не зачтено'})
+                    {currentResult.gradedAt && (
+                      <span className="block text-xs mt-1 opacity-75">
+                        Проверено: {new Date(currentResult.gradedAt).toLocaleDateString('ru-RU')}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Answer Input - for regular questions when attempts exhausted OR open-ended when answered */}
+          {currentResult && currentResult.userAnswer && (
             <div className="p-8 border-t border-gray-100 bg-gray-50">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Ваш ответ
@@ -247,13 +309,20 @@ export function TestModulePage() {
                 rows={4}
                 disabled
               />
-              <p className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
-                Лимит попыток исчерпан. Вы ответили неправильно и больше не можете отправлять ответы на этот вопрос.
-              </p>
+              {currentQuestion.isOpenEnded && !currentResult.isGraded && (
+                <p className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+                  Ваш ответ отправлен на проверку. Ожидайте оценку от автора курса.
+                </p>
+              )}
+              {!currentQuestion.isOpenEnded && currentResult.remainingAttempts === 0 && (
+                <p className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+                  Лимит попыток исчерпан. Вы ответили неправильно и больше не можете отправлять ответы на этот вопрос.
+                </p>
+              )}
             </div>
           )}
 
-          {(!currentResult || currentResult.remainingAttempts > 0) && (
+          {(!currentResult || (currentResult.remainingAttempts > 0 && !currentQuestion.isOpenEnded) || (currentQuestion.isOpenEnded && !currentResult.userAnswer)) && (
             <div className="p-8 border-t border-gray-100 bg-gray-50">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Ваш ответ
@@ -264,9 +333,9 @@ export function TestModulePage() {
                 placeholder="Введите ваш ответ..."
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none"
                 rows={4}
-                disabled={currentResult?.isCorrect}
+                disabled={currentResult?.isCorrect || (currentQuestion.isOpenEnded && !!currentResult?.userAnswer)}
               />
-              {!currentResult?.isCorrect && (
+              {!currentResult?.isCorrect && !currentQuestion.isOpenEnded && (
                 <button
                   onClick={handleSubmitAnswer}
                   disabled={submitting || !answers[currentQuestion.id]?.trim()}
@@ -274,6 +343,16 @@ export function TestModulePage() {
               >
                 {submitting ? 'Отправка...' : 'Отправить ответ'}
               </button>
+              )}
+
+              {!currentResult?.userAnswer && currentQuestion.isOpenEnded && (
+                <button
+                  onClick={handleSubmitAnswer}
+                  disabled={submitting || !answers[currentQuestion.id]?.trim()}
+                  className="mt-4 w-full px-6 py-3 bg-amber-600 text-white font-medium rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {submitting ? 'Отправка...' : 'Отправить ответ на проверку'}
+                </button>
               )}
             </div>
           )}
@@ -298,6 +377,7 @@ export function TestModulePage() {
               <div className="hidden md:flex items-center gap-2">
                 {questions.map((question, index) => {
                   const result = answerResults[question.id];
+                  const isOpenEnded = question.isOpenEnded;
                   return (
                     <button
                       key={question.id}
@@ -305,6 +385,12 @@ export function TestModulePage() {
                       className={`w-3 h-3 rounded-full transition-colors ${
                         index === currentQuestionIndex
                           ? 'bg-purple-600'
+                          : isOpenEnded && result?.isGraded && (result.grade ?? 0) >= 3
+                          ? 'bg-green-500'
+                          : isOpenEnded && result?.isGraded && (result.grade ?? 0) < 3
+                          ? 'bg-red-500'
+                          : isOpenEnded && result?.userAnswer
+                          ? 'bg-yellow-500'
                           : result?.isCorrect
                           ? 'bg-green-500'
                           : result
@@ -313,7 +399,7 @@ export function TestModulePage() {
                           ? 'bg-yellow-500'
                           : 'bg-gray-300 hover:bg-gray-400'
                       }`}
-                      title={`Вопрос ${index + 1}`}
+                      title={`Вопрос ${index + 1}${isOpenEnded ? ' (открытый)' : ''}`}
                     />
                   );
                 })}
@@ -342,6 +428,7 @@ export function TestModulePage() {
             {questions.map((question, index) => {
               const result = answerResults[question.id];
               const hasAnswer = !!answers[question.id];
+              const isOpenEnded = question.isOpenEnded;
 
               return (
                 <button
@@ -350,6 +437,12 @@ export function TestModulePage() {
                   className={`w-full text-left p-3 rounded-lg transition-colors ${
                     index === currentQuestionIndex
                       ? 'bg-purple-100 text-purple-900 border border-purple-200'
+                      : isOpenEnded && result?.isGraded && (result.grade ?? 0) >= 3
+                      ? 'bg-green-50 text-green-900 border border-green-200'
+                      : isOpenEnded && result?.isGraded && (result.grade ?? 0) < 3
+                      ? 'bg-red-50 text-red-900 border border-red-200'
+                      : isOpenEnded && result?.userAnswer
+                      ? 'bg-amber-50 text-amber-900 border border-amber-200'
                       : result?.isCorrect
                       ? 'bg-green-50 text-green-900 border border-green-200'
                       : result
@@ -362,10 +455,22 @@ export function TestModulePage() {
                   <div className="flex items-center gap-3">
                     <span className="font-medium">{index + 1}.</span>
                     <span className="line-clamp-1">{question.questionText}</span>
-                    {result?.isCorrect && (
+                    {isOpenEnded && (
+                      <span className="text-xs px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded">Открытый</span>
+                    )}
+                    {isOpenEnded && result?.isGraded && (result.grade ?? 0) >= 3 && (
                       <IconCheck className="w-5 h-5 text-green-600 ml-auto" />
                     )}
-                    {result && !result.isCorrect && (
+                    {isOpenEnded && result?.isGraded && (result.grade ?? 0) < 3 && (
+                      <IconX className="w-5 h-5 text-red-600 ml-auto" />
+                    )}
+                    {isOpenEnded && result?.userAnswer && !result?.isGraded && (
+                      <span className="text-xs text-amber-600 ml-auto">На проверке</span>
+                    )}
+                    {!isOpenEnded && result?.isCorrect && (
+                      <IconCheck className="w-5 h-5 text-green-600 ml-auto" />
+                    )}
+                    {!isOpenEnded && result && !result.isCorrect && (
                       <IconX className="w-5 h-5 text-red-600 ml-auto" />
                     )}
                   </div>

@@ -29,5 +29,6 @@ public sealed record QuestionAnswerResponse(
     Guid QuestionId,
     string UserAnswer,
     bool IsCorrect,
-    int RemainingAttempts
+    int RemainingAttempts,
+    bool IsOpenEnded
 );

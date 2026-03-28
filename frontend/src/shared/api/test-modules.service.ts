@@ -1,9 +1,7 @@
 import apiClient from '../api/client';
 import type {
-  TestModule,
   TestModuleDto,
   PublicTestModuleDto,
-  Question,
   QuestionDto,
   PublicQuestionPreviewDto,
   CreateTestModuleRequest,
@@ -31,7 +29,7 @@ export const testModulesService = {
   },
 
   async createTestModule(courseId: string, data: CreateTestModuleRequest) {
-    const response = await apiClient.post<TestModule>(
+    const response = await apiClient.post<TestModuleDto>(
       `/courses/${courseId}/testmodules`,
       data
     );
@@ -43,7 +41,7 @@ export const testModulesService = {
     moduleId: string,
     data: UpdateTestModuleRequest
   ) {
-    const response = await apiClient.put<TestModule>(
+    const response = await apiClient.put<TestModuleDto>(
       `/courses/${courseId}/testmodules/${moduleId}`,
       data
     );
@@ -72,7 +70,7 @@ export const testModulesService = {
   },
 
   async createQuestion(courseId: string, moduleId: string, data: CreateQuestionRequest) {
-    const response = await apiClient.post<Question>(
+    const response = await apiClient.post<QuestionDto>(
       `/courses/${courseId}/testmodules/${moduleId}/questions`,
       data
     );
@@ -84,7 +82,7 @@ export const testModulesService = {
     moduleId: string,
     data: UpdateQuestionRequest
   ) {
-    const response = await apiClient.put<Question>(
+    const response = await apiClient.put<QuestionDto>(
       `/courses/${courseId}/testmodules/${moduleId}/questions`,
       data
     );

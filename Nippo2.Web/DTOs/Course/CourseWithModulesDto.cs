@@ -39,4 +39,4 @@ public sealed record TestModuleWithQuestionsDto(
     IReadOnlyCollection<QuestionDetailDto> Questions
 );
 
-public sealed record QuestionDetailDto(Guid Id, string QuestionText, int OrderNumber);
+public sealed record QuestionDetailDto(Guid Id, string QuestionText, int OrderNumber, bool IsOpenEnded = false);
