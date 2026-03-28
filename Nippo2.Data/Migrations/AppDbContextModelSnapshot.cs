@@ -298,6 +298,28 @@ namespace Nippo2.Data.Migrations
                     b.ToTable("Courses");
                 });
 
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.CourseEnrollment", b =>
+                {
+                    b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EnrolledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(36)");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("UserId", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("CourseEnrollments");
+                });
+
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Lesson", b =>
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
@@ -324,6 +346,30 @@ namespace Nippo2.Data.Migrations
                     b.HasIndex("LearningModuleId");
 
                     b.ToTable("Lessons");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LessonProgress", b =>
+                {
+                    b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("EnrollmentId", "LessonId")
+                        .IsUnique();
+
+                    b.ToTable("LessonProgress");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.ModuleBase", b =>
@@ -452,6 +498,25 @@ namespace Nippo2.Data.Migrations
                     b.Navigation("Author");
                 });
 
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.CourseEnrollment", b =>
+                {
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nippo2.Domain.Models.User.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Lesson", b =>
                 {
                     b.HasOne("Nippo2.Domain.Models.CourseAggregate.LearningModule", "LearningModule")
@@ -461,6 +526,25 @@ namespace Nippo2.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("LearningModule");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LessonProgress", b =>
+                {
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.CourseEnrollment", "Enrollment")
+                        .WithMany("LessonProgress")
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("Lesson");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.ModuleBase", b =>
@@ -488,6 +572,11 @@ namespace Nippo2.Data.Migrations
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Course", b =>
                 {
                     b.Navigation("Modules");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.CourseEnrollment", b =>
+                {
+                    b.Navigation("LessonProgress");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LearningModule", b =>

@@ -1,0 +1,26 @@
+using Nippo2.Domain.Models.CourseAggregate;
+
+namespace Nippo2.Data.Repositories;
+
+public interface ICourseEnrollmentRepository
+{
+    Task<CourseEnrollment> EnrollAsync(Guid userId, Guid courseId);
+
+    Task<bool> IsEnrolledAsync(Guid userId, Guid courseId);
+
+    Task<CourseEnrollment?> GetEnrollmentAsync(Guid userId, Guid courseId);
+
+    Task<IEnumerable<CourseEnrollment>> GetUserEnrollmentsAsync(Guid userId);
+
+    Task<IEnumerable<CourseEnrollment>> GetCourseEnrollmentsAsync(Guid courseId);
+
+    Task<int> GetCourseEnrollmentCountAsync(Guid courseId);
+
+    Task UnenrollAsync(Guid userId, Guid courseId);
+
+    Task<LessonProgress> MarkLessonCompletedAsync(Guid enrollmentId, Guid lessonId);
+
+    Task<IEnumerable<LessonProgress>> GetEnrollmentProgressAsync(Guid enrollmentId);
+
+    Task<bool> IsLessonCompletedAsync(Guid enrollmentId, Guid lessonId);
+}

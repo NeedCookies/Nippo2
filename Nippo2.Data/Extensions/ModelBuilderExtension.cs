@@ -120,6 +120,38 @@ public static class ModelBuilderExtension
             entity.Ignore(q => q.OrderNumber);
         });
 
+        modelBuilder.Entity<CourseEnrollment>(entity =>
+        {
+            entity.HasOne(e => e.Course)
+                .WithMany()
+                .HasForeignKey(e => e.CourseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.Ignore(e => e.LessonProgress);
+
+            entity.HasIndex(e => new { e.UserId, e.CourseId }).IsUnique();
+        });
+
+        modelBuilder.Entity<LessonProgress>(entity =>
+        {
+            entity.HasOne(lp => lp.Enrollment)
+                .WithMany(e => e.LessonProgress)
+                .HasForeignKey(lp => lp.EnrollmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(lp => lp.Lesson)
+                .WithMany()
+                .HasForeignKey(lp => lp.LessonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(lp => new { lp.EnrollmentId, lp.LessonId }).IsUnique();
+        });
+
         modelBuilder.Entity<AppUser>(entity =>
         {
             entity.Property(u => u.Id).HasColumnType("varchar(36)");

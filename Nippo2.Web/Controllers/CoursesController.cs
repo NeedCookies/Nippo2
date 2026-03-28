@@ -15,11 +15,17 @@ namespace Nippo2.Web.Controllers;
 public class CoursesController : ControllerBase
 {
     private readonly ICourseRepository _courseRepository;
+    private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly ILogger<CoursesController> _logger;
 
-    public CoursesController(ICourseRepository courseRepository, ILogger<CoursesController> logger)
+    public CoursesController(
+        ICourseRepository courseRepository,
+        ICourseEnrollmentRepository enrollmentRepository,
+        ILogger<CoursesController> logger
+    )
     {
         _courseRepository = courseRepository;
+        _enrollmentRepository = enrollmentRepository;
         _logger = logger;
     }
 
@@ -255,6 +261,36 @@ public class CoursesController : ControllerBase
         _logger.LogInformation("Курс {CourseId} скрыт из общего доступа пользователем {UserId}", course.Id, userId);
 
         return Ok(course);
+    }
+
+    /// <summary>
+    /// GET /api/courses/{id}/enrollments - Get enrolled students for author's course.
+    /// </summary>
+    /// <param name="id">Id of the course.</param>
+    /// <returns>Collection of enrolled students.</returns>
+    [HttpGet("{id:guid}/enrollments")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<IEnumerable<CourseEnrollmentResponse>>> GetCourseEnrollments(Guid id)
+    {
+        var userId = GetCurrentUserId();
+        var course = await _courseRepository.GetCourseWithModulesByIdAsync(id, userId);
+
+        if (course == null)
+            return NotFound($"Курс с ID {id} не найден или у вас нет прав на просмотр");
+
+        var enrollments = await _enrollmentRepository.GetCourseEnrollmentsAsync(id);
+
+        var response = enrollments.Select(e => new CourseEnrollmentResponse(
+            e.Id,
+            e.UserId,
+            e.User.Email ?? string.Empty,
+            e.User.FirstName ?? string.Empty,
+            e.User.LastName ?? string.Empty,
+            e.EnrolledAt,
+            e.GetCompletedLessonsCount()
+        ));
+
+        return Ok(response);
     }
 
     private Guid GetCurrentUserId()

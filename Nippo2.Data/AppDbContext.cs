@@ -22,6 +22,10 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
 
     public DbSet<TestModule> TestModules { get; set; }
 
+    public DbSet<CourseEnrollment> CourseEnrollments { get; set; }
+
+    public DbSet<LessonProgress> LessonProgress { get; set; }
+
     public DbSet<AppUser> AppUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
