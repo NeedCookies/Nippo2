@@ -192,3 +192,11 @@ export interface LessonProgressResponse {
   isCompleted: boolean;
   completedAt: string | null;
 }
+
+export interface QuestionAnswerResponse {
+  attemptId: string;
+  questionId: string;
+  userAnswer: string;
+  isCorrect: boolean;
+  remainingAttempts: number;
+}

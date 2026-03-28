@@ -419,6 +419,30 @@ namespace Nippo2.Data.Migrations
                     b.ToTable("Questions");
                 });
 
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.QuestionAttempt", b =>
+                {
+                    b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.HasIndex("EnrollmentId");
+
+                    b.HasIndex("QuestionId");
+
+                    b.ToTable("QuestionAttempts");
+                });
+
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LearningModule", b =>
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.ModuleBase");
@@ -567,6 +591,25 @@ namespace Nippo2.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("TestModule");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.QuestionAttempt", b =>
+                {
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.CourseEnrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("Question");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Course", b =>

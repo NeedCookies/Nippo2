@@ -23,4 +23,12 @@ public interface ICourseEnrollmentRepository
     Task<IEnumerable<LessonProgress>> GetEnrollmentProgressAsync(Guid enrollmentId);
 
     Task<bool> IsLessonCompletedAsync(Guid enrollmentId, Guid lessonId);
+
+    Task<QuestionAttempt> SubmitAnswerAsync(Guid enrollmentId, Guid questionId, string answer);
+
+    Task<int> GetRemainingAttemptsAsync(Guid enrollmentId, Guid questionId);
+
+    Task<IEnumerable<QuestionAttempt>> GetQuestionAttemptsAsync(Guid enrollmentId, Guid questionId);
+
+    Task<IEnumerable<QuestionAttempt>> GetAllQuestionAttemptsAsync(Guid enrollmentId);
 }

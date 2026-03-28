@@ -122,15 +122,9 @@ public static class ModelBuilderExtension
 
         modelBuilder.Entity<CourseEnrollment>(entity =>
         {
-            entity.HasOne(e => e.Course)
-                .WithMany()
-                .HasForeignKey(e => e.CourseId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Course).WithMany().HasForeignKey(e => e.CourseId).OnDelete(DeleteBehavior.Cascade);
 
-            entity.HasOne(e => e.User)
-                .WithMany()
-                .HasForeignKey(e => e.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
 
             entity.Ignore(e => e.LessonProgress);
 
@@ -139,17 +133,30 @@ public static class ModelBuilderExtension
 
         modelBuilder.Entity<LessonProgress>(entity =>
         {
-            entity.HasOne(lp => lp.Enrollment)
+            entity
+                .HasOne(lp => lp.Enrollment)
                 .WithMany(e => e.LessonProgress)
                 .HasForeignKey(lp => lp.EnrollmentId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            entity.HasOne(lp => lp.Lesson)
-                .WithMany()
-                .HasForeignKey(lp => lp.LessonId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(lp => lp.Lesson).WithMany().HasForeignKey(lp => lp.LessonId).OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(lp => new { lp.EnrollmentId, lp.LessonId }).IsUnique();
+        });
+
+        modelBuilder.Entity<QuestionAttempt>(entity =>
+        {
+            entity
+                .HasOne(qa => qa.Enrollment)
+                .WithMany()
+                .HasForeignKey(qa => qa.EnrollmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity
+                .HasOne(qa => qa.Question)
+                .WithMany()
+                .HasForeignKey(qa => qa.QuestionId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AppUser>(entity =>

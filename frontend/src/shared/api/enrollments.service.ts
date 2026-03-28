@@ -1,5 +1,25 @@
 import apiClient from '../api/client';
-import type { EnrollmentResponse, LessonProgressResponse } from '../types';
+import type { EnrollmentResponse, LessonProgressResponse, QuestionAnswerResponse } from '../types';
+
+export interface QuestionAnswerRequest {
+  questionId: string;
+  answer: string;
+}
+
+export interface QuestionAttemptInfo {
+  questionId: string;
+  lastAnswer: string;
+  isCorrect: boolean;
+  attemptsCount: number;
+  lastAttemptAt: string;
+}
+
+export interface TestModuleProgress {
+  moduleId: string;
+  totalQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+}
 
 export const enrollmentsService = {
   async getMyEnrollments(): Promise<EnrollmentResponse[]> {
@@ -31,6 +51,21 @@ export const enrollmentsService = {
   async getCourseProgress(courseId: string): Promise<LessonProgressResponse[]> {
     const response = await apiClient.get<LessonProgressResponse[]>(
       `/enrollments/${courseId}/progress`
+    );
+    return response.data;
+  },
+
+  async submitAnswer(courseId: string, request: QuestionAnswerRequest): Promise<QuestionAnswerResponse> {
+    const response = await apiClient.post<QuestionAnswerResponse>(
+      `/enrollments/${courseId}/questions/answer`,
+      request
+    );
+    return response.data;
+  },
+
+  async getQuestionAttempts(courseId: string): Promise<QuestionAttemptInfo[]> {
+    const response = await apiClient.get<QuestionAttemptInfo[]>(
+      `/enrollments/${courseId}/questions/attempts`
     );
     return response.data;
   },

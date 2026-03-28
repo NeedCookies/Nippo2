@@ -1,11 +1,12 @@
 import { useParams } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { coursesService } from '../../../shared/api/services';
+import { enrollmentsService, type QuestionAttemptInfo } from '../../../shared/api/enrollments.service';
 import { useEnrollmentsStore } from '../../store/enrollments.store';
 import { useAuthStore } from '../../store/auth.store';
 import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
 import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
-import type { Course, CourseWithModulesDto, LessonDetailDto } from '../../../shared/types';
+import type { Course, CourseWithModulesDto, LessonProgressResponse, LessonDetailDto } from '../../../shared/types';
 import { Link } from 'react-router-dom';
 import { IconArrowLeft, IconBook, IconLayoutDashboard, IconCircle, IconCircleCheck, IconClipboardCheck, IconPlayerPlay } from '@tabler/icons-react';
 
@@ -17,6 +18,8 @@ export function CourseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
+  const [questionAttempts, setQuestionAttempts] = useState<QuestionAttemptInfo[]>([]);
+  const [lessonProgressData, setLessonProgressData] = useState<LessonProgressResponse[]>([]);
 
   const { user } = useAuthStore();
   const {
@@ -25,8 +28,6 @@ export function CourseDetailPage() {
     unenroll,
     fetchEnrollmentStatus,
     markLessonCompleted,
-    fetchCourseProgress,
-    lessonProgress,
     isLoading: enrollmentLoading
   } = useEnrollmentsStore();
 
@@ -48,7 +49,14 @@ export function CourseDetailPage() {
         if (user) {
           courseData = await coursesService.getCourseByIdWithLessons(id);
           await fetchEnrollmentStatus(id);
-          await fetchCourseProgress(id);
+          try {
+            const progress = await enrollmentsService.getCourseProgress(id);
+            setLessonProgressData(progress);
+            const attempts = await enrollmentsService.getQuestionAttempts(id);
+            setQuestionAttempts(attempts);
+          } catch {
+            // Not enrolled - no progress
+          }
         } else {
           courseData = await coursesService.getCourseById(id);
         }
@@ -62,29 +70,16 @@ export function CourseDetailPage() {
     };
 
     fetchData();
-  }, [id]);
-
-  useEffect(() => {
-    if (!id || !user) return;
-
-    const fetchWithLessons = async () => {
-      try {
-        const courseData = await coursesService.getCourseByIdWithLessons(id);
-        setCourse(courseData);
-        await fetchEnrollmentStatus(id);
-        await fetchCourseProgress(id);
-      } catch {
-        // Ignore errors - we already have basic course data
-      }
-    };
-
-    fetchWithLessons();
-  }, [user]);
+  }, [id, user]);
 
   const handleEnroll = async () => {
     if (!id) return;
     try {
       await enroll(id);
+      const progress = await enrollmentsService.getCourseProgress(id);
+      setLessonProgressData(progress);
+      const attempts = await enrollmentsService.getQuestionAttempts(id);
+      setQuestionAttempts(attempts);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка записи');
     }
@@ -103,6 +98,7 @@ export function CourseDetailPage() {
     if (!id) return;
     try {
       await markLessonCompleted(id, lessonId);
+      setLessonProgressData(prev => [...prev.filter(p => p.lessonId !== lessonId), { id: crypto.randomUUID(), lessonId, isCompleted: true, completedAt: new Date().toISOString() }]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка отметки');
     }
@@ -121,15 +117,50 @@ export function CourseDetailPage() {
   };
 
   const isLessonCompleted = (lessonId: string) => {
-    return lessonProgress.some((p) => p.lessonId === lessonId && p.isCompleted);
+    return lessonProgressData.some((p) => p.lessonId === lessonId && p.isCompleted);
   };
 
-  const getCompletedLessonsCount = () => lessonProgress.filter((p) => p.isCompleted).length;
+  const getCompletedLessonsCount = () => lessonProgressData.filter((p) => p.isCompleted).length;
 
   const getTotalLessonsCount = () => {
     if (!course || !isCourseWithModules(course)) return 0;
     return course.learningModules.reduce((sum, m) => sum + (m.lessons?.length || 0), 0);
   };
+
+  const testModuleProgress = useMemo(() => {
+    if (!course || !isCourseWithModules(course) || !course.testModules) return [];
+    
+    return course.testModules.map(module => {
+      const moduleQuestions = module.questions || [];
+      const totalQuestions = moduleQuestions.length;
+      
+      let correctCount = 0;
+      let incorrectCount = 0;
+      let pendingCount = 0;
+      
+      for (const question of moduleQuestions) {
+        const attempt = questionAttempts.find(a => a.questionId === question.id);
+        if (attempt) {
+          if (attempt.isCorrect) {
+            correctCount++;
+          } else {
+            incorrectCount++;
+          }
+        } else {
+          pendingCount++;
+        }
+      }
+      
+      return {
+        moduleId: module.id,
+        moduleName: module.name,
+        totalQuestions,
+        correctCount,
+        incorrectCount,
+        pendingCount,
+      };
+    });
+  }, [course, questionAttempts]);
 
   if (loading) {
     return <LoadingPage />;
@@ -393,6 +424,25 @@ export function CourseDetailPage() {
                         <p className="text-sm text-gray-500">
                           {module.isActive ? 'Активен' : 'Неактивен'} • {questionsCount} вопросов • {module.maxAttempts} попыток
                         </p>
+                        {isEnrolled && testModuleProgress.length > 0 && (() => {
+                          const progress = testModuleProgress.find(p => p.moduleId === module.id);
+                          if (!progress || progress.totalQuestions === 0) return null;
+                          return (
+                            <div className="mt-2 flex items-center gap-3 text-xs">
+                              <span className="text-green-600 font-medium">{progress.correctCount} верно</span>
+                              {progress.incorrectCount > 0 && (
+                                <span className="text-red-500">{progress.incorrectCount} неверно</span>
+                              )}
+                              {progress.pendingCount > 0 && (
+                                <span className="text-gray-400">{progress.pendingCount} без ответа</span>
+                              )}
+                              <span className="text-gray-300">•</span>
+                              <span className="text-gray-600">
+                                {progress.correctCount}/{progress.totalQuestions} вопросов
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </div>
                       <IconArrowLeft className={`w-5 h-5 text-gray-300 group-hover:text-blue-500 transition-all ${isExpanded ? 'rotate-90' : ''}`} />
                     </div>

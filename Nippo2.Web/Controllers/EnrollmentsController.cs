@@ -41,20 +41,23 @@ public class EnrollmentsController : ControllerBase
         foreach (var enrollment in enrollments)
         {
             var course = await _courseRepository.GetCourseWithModulesByIdAsync(enrollment.CourseId);
-            if (course == null) continue;
+            if (course == null)
+                continue;
 
             var learningModules = await _learningModuleRepository.GetByCourseIdWithLessonsAsync(enrollment.CourseId);
             var totalLessons = learningModules.Sum(m => m.Lessons.Count);
 
-            response.Add(new EnrollmentResponse(
-                enrollment.Id,
-                enrollment.CourseId,
-                course.Name,
-                enrollment.EnrolledAt,
-                enrollment.GetCompletedLessonsCount(),
-                totalLessons,
-                enrollment.IsActive
-            ));
+            response.Add(
+                new EnrollmentResponse(
+                    enrollment.Id,
+                    enrollment.CourseId,
+                    course.Name,
+                    enrollment.EnrolledAt,
+                    enrollment.GetCompletedLessonsCount(),
+                    totalLessons,
+                    enrollment.IsActive
+                )
+            );
         }
 
         return Ok(response);
@@ -81,15 +84,17 @@ public class EnrollmentsController : ControllerBase
         var learningModules = await _learningModuleRepository.GetByCourseIdWithLessonsAsync(courseId);
         var totalLessons = learningModules.Sum(m => m.Lessons.Count);
 
-        return Ok(new EnrollmentResponse(
-            enrollment.Id,
-            enrollment.CourseId,
-            course.Name,
-            enrollment.EnrolledAt,
-            enrollment.GetCompletedLessonsCount(),
-            totalLessons,
-            enrollment.IsActive
-        ));
+        return Ok(
+            new EnrollmentResponse(
+                enrollment.Id,
+                enrollment.CourseId,
+                course.Name,
+                enrollment.EnrolledAt,
+                enrollment.GetCompletedLessonsCount(),
+                totalLessons,
+                enrollment.IsActive
+            )
+        );
     }
 
     [HttpPost("{courseId:guid}")]
@@ -127,15 +132,19 @@ public class EnrollmentsController : ControllerBase
 
         _logger.LogInformation("Пользователь {UserId} записался на курс {CourseId}", userId, courseId);
 
-        return CreatedAtAction(nameof(GetEnrollmentStatus), new { courseId }, new EnrollmentResponse(
-            enrollment.Id,
-            enrollment.CourseId,
-            course.Name,
-            enrollment.EnrolledAt,
-            0,
-            totalLessons,
-            enrollment.IsActive
-        ));
+        return CreatedAtAction(
+            nameof(GetEnrollmentStatus),
+            new { courseId },
+            new EnrollmentResponse(
+                enrollment.Id,
+                enrollment.CourseId,
+                course.Name,
+                enrollment.EnrolledAt,
+                0,
+                totalLessons,
+                enrollment.IsActive
+            )
+        );
     }
 
     [HttpDelete("{courseId:guid}")]
@@ -171,19 +180,14 @@ public class EnrollmentsController : ControllerBase
 
         var lessonProgress = await _enrollmentRepository.MarkLessonCompletedAsync(enrollment.Id, lessonId);
 
-        _logger.LogInformation(
-            "Пользователь {UserId} отметил урок {LessonId} как пройденный в курсе {CourseId}",
-            userId,
-            lessonId,
-            courseId
+        return Ok(
+            new LessonProgressResponse(
+                lessonProgress.Id,
+                lessonProgress.LessonId,
+                lessonProgress.IsCompleted,
+                lessonProgress.CompletedAt
+            )
         );
-
-        return Ok(new LessonProgressResponse(
-            lessonProgress.Id,
-            lessonProgress.LessonId,
-            lessonProgress.IsCompleted,
-            lessonProgress.CompletedAt
-        ));
     }
 
     [HttpGet("{courseId:guid}/progress")]
@@ -200,12 +204,92 @@ public class EnrollmentsController : ControllerBase
 
         var progress = await _enrollmentRepository.GetEnrollmentProgressAsync(enrollment.Id);
 
-        return Ok(progress.Select(p => new LessonProgressResponse(
-            p.Id,
-            p.LessonId,
-            p.IsCompleted,
-            p.CompletedAt
-        )));
+        return Ok(progress.Select(p => new LessonProgressResponse(p.Id, p.LessonId, p.IsCompleted, p.CompletedAt)));
+    }
+
+    [HttpPost("{courseId:guid}/questions/answer")]
+    [Authorize]
+    public async Task<ActionResult<QuestionAnswerResponse>> SubmitAnswer(
+        Guid courseId,
+        [FromBody] QuestionAnswerRequest request
+    )
+    {
+        var userId = GetCurrentUserId();
+
+        var enrollment = await _enrollmentRepository.GetEnrollmentAsync(userId, courseId);
+        if (enrollment == null)
+        {
+            return NotFound("Вы не записаны на этот курс");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Answer))
+        {
+            return BadRequest("Ответ не может быть пустым");
+        }
+
+        var remainingAttempts = await _enrollmentRepository.GetRemainingAttemptsAsync(
+            enrollment.Id,
+            request.QuestionId
+        );
+
+        if (remainingAttempts <= 0)
+        {
+            return BadRequest("У вас закончились попытки для этого вопроса");
+        }
+
+        var attempt = await _enrollmentRepository.SubmitAnswerAsync(enrollment.Id, request.QuestionId, request.Answer);
+
+        _logger.LogInformation(
+            "Пользователь {UserId} ответил на вопрос {QuestionId} в курсе {CourseId}. Ответ: '{Answer}', Верно: {IsCorrect}",
+            userId,
+            request.QuestionId,
+            courseId,
+            request.Answer,
+            attempt.IsCorrect
+        );
+
+        var newRemainingAttempts = await _enrollmentRepository.GetRemainingAttemptsAsync(
+            enrollment.Id,
+            request.QuestionId
+        );
+
+        return Ok(
+            new QuestionAnswerResponse(
+                attempt.Id,
+                attempt.QuestionId,
+                attempt.Answer,
+                attempt.IsCorrect,
+                newRemainingAttempts
+            )
+        );
+    }
+
+    [HttpGet("{courseId:guid}/questions/attempts")]
+    [Authorize]
+    public async Task<ActionResult<IEnumerable<QuestionAttemptDto>>> GetAllQuestionAttempts(Guid courseId)
+    {
+        var userId = GetCurrentUserId();
+
+        var enrollment = await _enrollmentRepository.GetEnrollmentAsync(userId, courseId);
+        if (enrollment == null)
+        {
+            return NotFound("Вы не записаны на этот курс");
+        }
+
+        var attempts = await _enrollmentRepository.GetAllQuestionAttemptsAsync(enrollment.Id);
+
+        var attemptsByQuestion = attempts
+            .GroupBy(a => a.QuestionId)
+            .Select(g => new QuestionAttemptDto(
+                g.Key,
+                g.OrderByDescending(a => a.CreatedAt).First().Answer,
+                g.OrderByDescending(a => a.CreatedAt).First().IsCorrect,
+                g.Count(),
+                g.Max(a => a.CreatedAt)
+            ))
+            .ToList();
+
+        return Ok(attemptsByQuestion);
     }
 
     private Guid GetCurrentUserId()

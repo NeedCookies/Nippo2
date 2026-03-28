@@ -26,6 +26,8 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
 
     public DbSet<LessonProgress> LessonProgress { get; set; }
 
+    public DbSet<QuestionAttempt> QuestionAttempts { get; set; }
+
     public DbSet<AppUser> AppUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

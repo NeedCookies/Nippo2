@@ -10,12 +10,7 @@ public sealed record EnrollmentResponse(
     bool IsActive
 );
 
-public sealed record LessonProgressResponse(
-    Guid Id,
-    Guid LessonId,
-    bool IsCompleted,
-    DateTime? CompletedAt
-);
+public sealed record LessonProgressResponse(Guid Id, Guid LessonId, bool IsCompleted, DateTime? CompletedAt);
 
 public sealed record CourseEnrollmentResponse(
     Guid Id,
@@ -25,4 +20,14 @@ public sealed record CourseEnrollmentResponse(
     string UserLastName,
     DateTime EnrolledAt,
     int CompletedLessonsCount
+);
+
+public sealed record QuestionAnswerRequest(Guid QuestionId, string Answer);
+
+public sealed record QuestionAnswerResponse(
+    Guid AttemptId,
+    Guid QuestionId,
+    string UserAnswer,
+    bool IsCorrect,
+    int RemainingAttempts
 );
