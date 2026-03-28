@@ -6,8 +6,8 @@ import { useAuthStore } from '../../store/auth.store';
 import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
 import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
 import type { Course, CourseWithModulesDto, LessonDetailDto } from '../../../shared/types';
-import { IconArrowLeft, IconBook, IconLayoutDashboard, IconCircle, IconCircleCheck, IconClipboardCheck } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
+import { IconArrowLeft, IconBook, IconLayoutDashboard, IconCircle, IconCircleCheck, IconClipboardCheck, IconPlayerPlay } from '@tabler/icons-react';
 
 type CourseData = Course | CourseWithModulesDto;
 
@@ -312,37 +312,46 @@ export function CourseDetailPage() {
                     {isExpanded && (
                       <div className="mt-4 pt-4 border-t border-gray-100">
                         {isEnrolled && lessonsCount > 0 ? (
-                          <div className="space-y-2">
-                            {module.lessons.map((lesson: LessonDetailDto) => {
-                              const completed = isLessonCompleted(lesson.id);
-                              return (
-                                <div
-                                  key={lesson.id}
-                                  className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-100 hover:border-green-200 transition-colors"
-                                >
-                                  <div className="flex items-center gap-3">
-                                    {completed ? (
-                                      <IconCircleCheck className="w-5 h-5 text-green-500" />
-                                    ) : (
-                                      <IconCircle className="w-5 h-5 text-gray-300" />
+                          <>
+                            <div className="space-y-2 mb-4">
+                              {module.lessons.map((lesson: LessonDetailDto) => {
+                                const completed = isLessonCompleted(lesson.id);
+                                return (
+                                  <div
+                                    key={lesson.id}
+                                    className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-100 hover:border-green-200 transition-colors"
+                                  >
+                                    <div className="flex items-center gap-3">
+                                      {completed ? (
+                                        <IconCircleCheck className="w-5 h-5 text-green-500" />
+                                      ) : (
+                                        <IconCircle className="w-5 h-5 text-gray-300" />
+                                      )}
+                                      <span className={`text-sm ${completed ? 'text-gray-900' : 'text-gray-600'}`}>
+                                        {lesson.name}
+                                      </span>
+                                    </div>
+                                    {!completed && (
+                                      <button
+                                        onClick={() => handleMarkLessonCompleted(lesson.id)}
+                                        disabled={enrollmentLoading}
+                                        className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors disabled:opacity-50"
+                                      >
+                                        Отметить
+                                      </button>
                                     )}
-                                    <span className={`text-sm ${completed ? 'text-gray-900' : 'text-gray-600'}`}>
-                                      {lesson.name}
-                                    </span>
                                   </div>
-                                  {!completed && (
-                                    <button
-                                      onClick={() => handleMarkLessonCompleted(lesson.id)}
-                                      disabled={enrollmentLoading}
-                                      className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors disabled:opacity-50"
-                                    >
-                                      Отметить
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
+                                );
+                              })}
+                            </div>
+                            <Link
+                              to={`/courses/${id}/learning-modules/${module.id}`}
+                              className="inline-flex items-center gap-2 w-full justify-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                            >
+                              <IconPlayerPlay className="w-4 h-4" />
+                              Открыть модуль
+                            </Link>
+                          </>
                         ) : lessonsCount === 0 ? (
                           <p className="text-sm text-gray-500 italic">Уроки пока не добавлены</p>
                         ) : (
@@ -391,15 +400,26 @@ export function CourseDetailPage() {
                     {isExpanded && (
                       <div className="mt-4 pt-4 border-t border-gray-100">
                         {questionsCount > 0 ? (
-                          <div className="space-y-2">
-                            {module.questions.map((question, index) => (
-                              <div key={question.id} className="p-3 bg-white rounded-lg border border-gray-100">
-                                <span className="text-sm text-gray-600">
-                                  {index + 1}. {question.questionText}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
+                          <>
+                            <div className="space-y-2 mb-4">
+                              {module.questions.map((question, index) => (
+                                <div key={question.id} className="p-3 bg-white rounded-lg border border-gray-100">
+                                  <span className="text-sm text-gray-600">
+                                    {index + 1}. {question.questionText}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                            {isEnrolled && (
+                              <Link
+                                to={`/courses/${id}/test-modules/${module.id}`}
+                                className="inline-flex items-center gap-2 w-full justify-center px-4 py-2 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition-colors"
+                              >
+                                <IconPlayerPlay className="w-4 h-4" />
+                                Пройти тест
+                              </Link>
+                            )}
+                          </>
                         ) : (
                           <p className="text-sm text-gray-500 italic">Вопросы пока не добавлены</p>
                         )}
