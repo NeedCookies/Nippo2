@@ -14,6 +14,20 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
 
     public async Task<CourseEnrollment> EnrollAsync(Guid userId, Guid courseId)
     {
+        var existingEnrollment = await _db.CourseEnrollments
+            .Include(e => e.LessonProgress)
+            .FirstOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId && !e.IsActive);
+
+        if (existingEnrollment != null)
+        {
+            var lessonProgressToRemove = existingEnrollment.LessonProgress.ToList();
+            _db.LessonProgress.RemoveRange(lessonProgressToRemove);
+
+            existingEnrollment.Reactivate();
+            await _db.SaveChangesAsync();
+            return existingEnrollment;
+        }
+
         var enrollment = new CourseEnrollment(userId, courseId);
         var result = await _db.CourseEnrollments.AddAsync(enrollment);
         await _db.SaveChangesAsync();

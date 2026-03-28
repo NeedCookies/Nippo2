@@ -37,4 +37,9 @@ public class CourseEnrollment : BaseEntity
     {
         Remove();
     }
+
+    public void Reactivate()
+    {
+        Restore();
+    }
 }

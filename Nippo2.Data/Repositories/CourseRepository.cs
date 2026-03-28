@@ -127,6 +127,28 @@ public class CourseRepository : StandardRepository<Course>, ICourseRepository
         return course;
     }
 
+    public async Task<Course?> GetCourseWithModulesByIdWithLessonsAsync(Guid id)
+    {
+        var course = await _dbSet.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
+
+        if (course == null)
+            return null;
+
+        var learningModules = await _db.LearningModules
+            .Include(m => m.Lessons)
+            .Where(m => m.CourseId == id && m.IsActive)
+            .ToListAsync();
+
+        var testModules = await _db.TestModules
+            .Include(m => m.Questions)
+            .Where(m => m.CourseId == id && m.IsActive)
+            .ToListAsync();
+
+        LoadModulesIntoCourse(course, learningModules, testModules);
+
+        return course;
+    }
+
     public async Task<IEnumerable<Course>> GetAuthorCoursesAsync(Guid authorId)
     {
         var courses = await _dbSet.Where(c => c.IsActive && c.AuthorId == authorId).OrderBy(c => c.Name).ToListAsync();

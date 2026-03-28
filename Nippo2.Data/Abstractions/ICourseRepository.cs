@@ -12,6 +12,8 @@ public interface ICourseRepository : IStandardRepository<Course>
 
     Task<Course?> GetCourseWithModulesByIdAsync(Guid id);
 
+    Task<Course?> GetCourseWithModulesByIdWithLessonsAsync(Guid id);
+
     Task<IEnumerable<Course>> GetAuthorCoursesAsync(Guid authorId);
 
     Task<int> GetCoursesCountAsync(string? search = null);

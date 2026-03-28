@@ -28,6 +28,11 @@ public abstract class BaseEntity
         IsActive = false;
     }
 
+    public void Restore()
+    {
+        IsActive = true;
+    }
+
     public void ClearDomainEvents() => _domainEvents.Clear();
 
     protected void AddDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);

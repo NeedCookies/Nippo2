@@ -69,6 +69,67 @@ public class CoursesController : ControllerBase
     }
 
     /// <summary>
+    /// GET /api/courses/{id}/with-lessons - Get course by id with lessons and questions.
+    /// </summary>
+    /// <param name="id">Id of the course.</param>
+    /// <returns>Course with lessons and questions.</returns>
+    [HttpGet("{id:guid}/with-lessons")]
+    [Authorize]
+    public async Task<ActionResult<CourseWithModulesDto>> GetByIdWithLessons(Guid id)
+    {
+        var course = await _courseRepository.GetCourseWithModulesByIdWithLessonsAsync(id);
+
+        if (course == null)
+            return NotFound($"Курс с ID {id} не найден");
+
+        var learningModules = course
+            .Modules.OfType<LearningModule>()
+            .Select(m => new LearningModuleWithLessonsDto(
+                m.Id,
+                m.Name,
+                m.ModuleOrderNumber,
+                m.IsActive,
+                m.Lessons.Select(l => new LessonDetailDto(
+                        l.Id,
+                        l.Name,
+                        l.Text,
+                        l.ImageUrls,
+                        l.VideoUrls,
+                        l.OrderNumber ?? 0
+                    ))
+                    .ToList()
+            ))
+            .ToList();
+
+        var testModules = course
+            .Modules.OfType<TestModule>()
+            .Select(m => new TestModuleWithQuestionsDto(
+                m.Id,
+                m.Name,
+                m.ModuleOrderNumber,
+                m.IsActive,
+                m.MaxAttempts,
+                m.Questions.Select(q => new QuestionDetailDto(q.Id, q.QuestionText, q.OrderNumber ?? 0)).ToList()
+            ))
+            .ToList();
+
+        var dto = new CourseWithModulesDto(
+            course.Id,
+            course.Name,
+            course.Description,
+            course.AuthorId,
+            course.IsActive,
+            course.IsPublished,
+            learningModules,
+            testModules,
+            course.CreatedAt,
+            course.UpdatedAt
+        );
+
+        return Ok(dto);
+    }
+
+    /// <summary>
     /// GET /api/courses/{id} - Get course by id.
     /// </summary>
     /// <param name="id">Id of the course.</param>

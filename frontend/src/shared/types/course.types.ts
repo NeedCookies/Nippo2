@@ -8,7 +8,7 @@ export interface Course {
   updatedAt: string;
   isActive: boolean;
   isPublished: boolean;
-  modules: ModuleBase[];
+  modules: (ModuleBase | LearningModule | TestModule)[];
 }
 
 export interface ModuleBase {
@@ -18,6 +18,62 @@ export interface ModuleBase {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export function isLearningModule(module: ModuleBase | LearningModule | TestModule): module is LearningModule {
+  return 'lessons' in module && Array.isArray((module as LearningModule).lessons);
+}
+
+export function isTestModule(module: ModuleBase | LearningModule | TestModule): module is TestModule {
+  return 'maxAttempts' in module && 'questions' in module && Array.isArray((module as TestModule).questions);
+}
+
+/**
+ * DTO для курса с уроками (используется для зарегистрированных пользователей)
+ */
+export interface CourseWithModulesDto {
+  id: string;
+  name: string;
+  description: string;
+  authorId: string;
+  isActive: boolean;
+  isPublished: boolean;
+  learningModules: LearningModuleWithLessonsDto[];
+  testModules: TestModuleWithQuestionsDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LearningModuleWithLessonsDto {
+  id: string;
+  name: string;
+  moduleOrderNumber: number;
+  isActive: boolean;
+  lessons: LessonDetailDto[];
+}
+
+export interface LessonDetailDto {
+  id: string;
+  name: string;
+  text: string;
+  imageUrls: readonly string[];
+  videoUrls: readonly string[];
+  orderNumber: number;
+}
+
+export interface TestModuleWithQuestionsDto {
+  id: string;
+  name: string;
+  moduleOrderNumber: number;
+  isActive: boolean;
+  maxAttempts: number;
+  questions: QuestionDetailDto[];
+}
+
+export interface QuestionDetailDto {
+  id: string;
+  questionText: string;
+  orderNumber: number;
 }
 
 export interface LearningModule extends ModuleBase {
@@ -117,4 +173,22 @@ export interface GetCoursesParams {
   page?: number;
   pageSize?: number;
   search?: string;
+}
+
+// Типы для записи на курс
+export interface EnrollmentResponse {
+  id: string;
+  courseId: string;
+  courseName: string;
+  enrolledAt: string;
+  completedLessonsCount: number;
+  totalLessonsCount: number;
+  isActive: boolean;
+}
+
+export interface LessonProgressResponse {
+  id: string;
+  lessonId: string;
+  isCompleted: boolean;
+  completedAt: string | null;
 }

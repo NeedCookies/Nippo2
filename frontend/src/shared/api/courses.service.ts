@@ -1,5 +1,5 @@
 import apiClient from '../api/client';
-import type { Course, CreateCourseRequest, UpdateCourseRequest } from '../types';
+import type { Course, CreateCourseRequest, UpdateCourseRequest, CourseWithModulesDto } from '../types';
 
 export interface GetCoursesParams {
   page?: number;
@@ -38,6 +38,11 @@ export const coursesService = {
 
   async getCourseById(id: string) {
     const response = await apiClient.get<Course>(`/courses/${id}`);
+    return response.data;
+  },
+
+  async getCourseByIdWithLessons(id: string) {
+    const response = await apiClient.get<CourseWithModulesDto>(`/courses/${id}/with-lessons`);
     return response.data;
   },
 
