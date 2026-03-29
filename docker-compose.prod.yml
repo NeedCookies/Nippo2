@@ -23,6 +23,14 @@ services:
       timeout: 5s
       retries: 5
 
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: nippo-chromadb-dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadb_data:/chroma/chroma
+
 volumes:
   postgres_data_prod:
     driver: local
