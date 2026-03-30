@@ -36,5 +36,12 @@ public interface ICourseEnrollmentRepository
 
     Task<QuestionAttempt?> GetQuestionAttemptByIdAsync(Guid attemptId);
 
+    /// <summary>
+    /// Вернет попытку ответа ученика вместе с данными самого ученика а также вопроса и тестового модуля, в котоором находится данный вопрос.
+    /// </summary>
+    /// <param name="attemptId">Id попытки ответа ученика.</param>
+    /// <returns>Вопрос с доп инфой.</returns>
+    Task<QuestionAttempt?> GetQuestionAttemptWithDetailsAsync(Guid attemptId);
+
     Task GradeAnswerAsync(Guid attemptId, int grade);
 }

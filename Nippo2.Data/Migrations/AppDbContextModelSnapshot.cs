@@ -455,6 +455,89 @@ namespace Nippo2.Data.Migrations
                     b.ToTable("QuestionAttempts");
                 });
 
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.QuestionLessonSource", b =>
+                {
+                    b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("QuestionId", "LessonId")
+                        .IsUnique();
+
+                    b.ToTable("QuestionLessonSources");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.VerificationSessionAggregate.GeneratedQuestion", b =>
+                {
+                    b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ExpectedKeywords")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("FocusArea")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("OrderNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasIndex("SessionId");
+
+                    b.ToTable("GeneratedQuestions");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.VerificationSessionAggregate.VerificationSession", b =>
+                {
+                    b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.BaseEntity");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("QuestionAttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("QuestionsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.ToTable("VerificationSessions");
+                });
+
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LearningModule", b =>
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.ModuleBase");
@@ -622,6 +705,36 @@ namespace Nippo2.Data.Migrations
                     b.Navigation("Enrollment");
 
                     b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.QuestionLessonSource", b =>
+                {
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nippo2.Domain.Models.CourseAggregate.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("Nippo2.Domain.Models.VerificationSessionAggregate.GeneratedQuestion", b =>
+                {
+                    b.HasOne("Nippo2.Domain.Models.VerificationSessionAggregate.VerificationSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Course", b =>

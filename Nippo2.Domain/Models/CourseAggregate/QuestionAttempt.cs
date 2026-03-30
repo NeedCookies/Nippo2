@@ -1,5 +1,9 @@
 namespace Nippo2.Domain.Models.CourseAggregate;
 
+/// <summary>
+/// Ответ ученика на вопрос с открытым ответом.
+/// Может содержать также оценку преподавателя.
+/// </summary>
 public class QuestionAttempt : BaseEntity
 {
     public QuestionAttempt(Guid enrollmentId, Guid questionId, string answer)

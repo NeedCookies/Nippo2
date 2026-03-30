@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Extensions;
 using Nippo2.Domain.Models.CourseAggregate;
 using Nippo2.Domain.Models.User;
+using Nippo2.Domain.Models.VerificationSessionAggregate;
 
 namespace Nippo2.Data;
 
@@ -27,6 +28,12 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<LessonProgress> LessonProgress { get; set; }
 
     public DbSet<QuestionAttempt> QuestionAttempts { get; set; }
+
+    public DbSet<QuestionLessonSource> QuestionLessonSources { get; set; }
+
+    public DbSet<VerificationSession> VerificationSessions { get; set; }
+
+    public DbSet<GeneratedQuestion> GeneratedQuestions { get; set; }
 
     public DbSet<AppUser> AppUsers { get; set; }
 

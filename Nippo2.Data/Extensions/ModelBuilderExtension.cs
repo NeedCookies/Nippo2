@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Helpers;
 using Nippo2.Domain.Models.CourseAggregate;
 using Nippo2.Domain.Models.User;
+using Nippo2.Domain.Models.VerificationSessionAggregate;
 
 namespace Nippo2.Data.Extensions;
 
@@ -169,6 +170,52 @@ public static class ModelBuilderExtension
         modelBuilder.Entity<IdentityRole<Guid>>(entity =>
         {
             entity.Property(r => r.Id).HasColumnType("varchar(36)");
+        });
+
+        modelBuilder.Entity<QuestionLessonSource>(entity =>
+        {
+            entity
+                .HasOne(s => s.Question)
+                .WithMany()
+                .HasForeignKey(s => s.QuestionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity
+                .HasOne(s => s.Lesson)
+                .WithMany()
+                .HasForeignKey(s => s.LessonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(s => new { s.QuestionId, s.LessonId }).IsUnique();
+        });
+
+        modelBuilder.Entity<VerificationSession>(entity =>
+        {
+            entity.Property(s => s.Difficulty).HasMaxLength(50);
+            entity.Property(s => s.Status).HasConversion<string>().HasMaxLength(50);
+
+            entity.Ignore(s => s.GeneratedQuestions);
+        });
+
+        modelBuilder.Entity<GeneratedQuestion>(entity =>
+        {
+            entity
+                .Property(q => q.ExpectedKeywords)
+                .HasConversion(
+                    list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default),
+                    json => JsonSerializer.Deserialize<List<string>>(json, JsonSerializerOptions.Default) ?? new()
+                )
+                .HasColumnType("jsonb")
+                .Metadata.SetValueComparer(default(ListStringComparer));
+
+            entity.Property(q => q.Difficulty).HasMaxLength(50);
+            entity.Property(q => q.FocusArea).HasMaxLength(50);
+
+            entity
+                .HasOne(q => q.Session)
+                .WithMany()
+                .HasForeignKey(q => q.SessionId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

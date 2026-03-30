@@ -249,6 +249,16 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .FirstOrDefaultAsync(a => a.Id == attemptId);
     }
 
+    public async Task<QuestionAttempt?> GetQuestionAttemptWithDetailsAsync(Guid attemptId)
+    {
+        return await _db
+            .QuestionAttempts.Include(a => a.Enrollment)
+                .ThenInclude(e => e.User)
+            .Include(a => a.Question)
+                .ThenInclude(q => q.TestModule)
+            .FirstOrDefaultAsync(a => a.Id == attemptId);
+    }
+
     /// <summary>
     /// Выставляет оценку за ответ студента на открытый вопрос.
     /// </summary>

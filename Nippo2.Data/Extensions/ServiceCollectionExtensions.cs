@@ -16,6 +16,8 @@ public static class ServiceCollectionExtension
             .AddScoped<ITestModuleRepository, TestModuleRepository>()
             .AddScoped<ICourseEnrollmentRepository, CourseEnrollmentRepository>()
             .AddScoped<IStandardRepository<Lesson>, LessonRepository>()
-            .AddScoped<IStandardRepository<Question>, QuestionRepository>();
+            .AddScoped<IStandardRepository<Question>, QuestionRepository>()
+            .AddScoped<IQuestionLessonSourceRepository, QuestionLessonSourceRepository>()
+            .AddScoped<IVerificationSessionRepository, VerificationSessionRepository>();
     }
 }
