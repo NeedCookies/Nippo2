@@ -15,8 +15,18 @@ namespace Nippo2.Infrastructure.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services) =>
+    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
+    {
         services.AddScoped<IJwtService, JwtService>().AddSingleton<JwtOptions>();
+
+        services.AddHttpClient<IAiServiceClient, AiServiceClient>(client =>
+        {
+            client.BaseAddress = new Uri("http://localhost:8001");
+            client.Timeout = TimeSpan.FromMinutes(2);
+        });
+
+        return services;
+    }
 
     public static IServiceCollection AddAuthServices(this IServiceCollection services, IConfiguration configuration)
     {
