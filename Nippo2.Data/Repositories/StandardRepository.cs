@@ -21,6 +21,8 @@ public class StandardRepository<T> : IStandardRepository<T>
     public virtual async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate) =>
         await _dbSet.FirstOrDefaultAsync(predicate);
 
+    public virtual async Task<T?> GetByIdAsync(Guid id) => await _dbSet.FindAsync(id);
+
     public virtual async Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null) =>
         predicate == null ? await _dbSet.CountAsync() : await _dbSet.CountAsync(predicate);
 

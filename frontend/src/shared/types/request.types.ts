@@ -58,3 +58,19 @@ export interface UpdateQuestionRequest {
   rightAnswer?: string;
   isOpenEnded?: boolean;
 }
+
+/** Тип для отображения связи между вопросом и связанным с ним уроков */
+export interface QuestionLessonLinkDto {
+  lessonId: string;
+  lessonName: string;
+  textPreview: string;
+}
+
+export interface GetQuestionLessonsResponse {
+  questionId: string;
+  lessons: QuestionLessonLinkDto[];
+}
+
+export interface UpdateQuestionLessonsRequest {
+  lessonIds: string[];
+}

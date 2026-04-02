@@ -5,6 +5,12 @@ namespace Nippo2.Domain.Models.CourseAggregate;
 /// </summary>
 public class QuestionLessonSource : BaseEntity
 {
+    public QuestionLessonSource(Guid questionId, Guid lessonId)
+    {
+        QuestionId = questionId;
+        LessonId = lessonId;
+    }
+
     public QuestionLessonSource(Question question, Lesson lesson)
     {
         ArgumentNullException.ThrowIfNull(question);
@@ -16,14 +22,14 @@ public class QuestionLessonSource : BaseEntity
         Lesson = lesson;
     }
 
-    protected QuestionLessonSource()
+    private QuestionLessonSource()
         : base() { }
 
     public Guid QuestionId { get; private set; }
 
-    public Question Question { get; private set; } = null!;
+    public Question? Question { get; private set; }
 
     public Guid LessonId { get; private set; }
 
-    public Lesson Lesson { get; private set; } = null!;
+    public Lesson? Lesson { get; private set; }
 }

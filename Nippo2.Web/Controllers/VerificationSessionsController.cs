@@ -38,12 +38,19 @@ public class VerificationSessionsController(
         var lessonSources = await lessonSourceRepository.GetByQuestionIdAsync(attempt.QuestionId);
         var lessons = lessonSources.Select(s => s.Lesson).ToList();
 
+        var lessonContents = lessons
+            .Where(l => l != null)
+            .Select(l => new AiLessonContent(
+                LessonId: l!.Id.ToString(),
+                Title: l.Name ?? string.Empty,
+                Content: l.Text ?? string.Empty
+            ))
+            .ToList();
+
         var aiRequest = new AiGenerateQuestionsRequest(
-            QuestionText: attempt.Question.QuestionText,
-            StudentAnswer: attempt.Answer,
-            LessonsContent: lessons
-                .Select(l => new AiLessonContent(LessonId: l.Id.ToString(), Title: l.Name, Content: l.Text))
-                .ToList(),
+            QuestionText: attempt.Question?.QuestionText ?? string.Empty,
+            StudentAnswer: attempt.Answer ?? string.Empty,
+            LessonsContent: lessonContents,
             Count: request.QuestionsCount,
             Difficulty: request.Difficulty
         );

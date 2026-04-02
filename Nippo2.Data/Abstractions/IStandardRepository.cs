@@ -9,6 +9,8 @@ public interface IStandardRepository<T>
 
     Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
 
+    Task<T?> GetByIdAsync(Guid id);
+
     Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
 
     Task<T> AddAsync(T entity);

@@ -8,6 +8,8 @@ import type {
   UpdateTestModuleRequest,
   CreateQuestionRequest,
   UpdateQuestionRequest,
+  GetQuestionLessonsResponse,
+  UpdateQuestionLessonsRequest,
 } from '../types';
 
 export const testModulesService = {
@@ -91,5 +93,40 @@ export const testModulesService = {
 
   async deleteQuestion(courseId: string, moduleId: string, questionId: string) {
     await apiClient.delete(`/courses/${courseId}/testmodules/${moduleId}/questions/${questionId}`);
+  },
+
+  /**
+   * Получение связанных с вопросом уроков. Такие связанные уроки указывает сам автор.
+   * @param courseId
+   * @param moduleId
+   * @param questionId
+   * @returns
+   */
+  async getQuestionLessons(courseId: string, moduleId: string, questionId: string) {
+    const response = await apiClient.get<GetQuestionLessonsResponse>(
+      `/courses/${courseId}/testmodules/${moduleId}/questions/${questionId}/lessons`
+    );
+    return response.data;
+  },
+
+  /**
+   *
+   * @param courseId Обновление связанных с вопросом уроков от лица автора курса.
+   * @param moduleId
+   * @param questionId
+   * @param lessonIds
+   * @returns
+   */
+  async updateQuestionLessons(
+    courseId: string,
+    moduleId: string,
+    questionId: string,
+    lessonIds: string[]
+  ) {
+    const response = await apiClient.put<GetQuestionLessonsResponse>(
+      `/courses/${courseId}/testmodules/${moduleId}/questions/${questionId}/lessons`,
+      { lessonIds } as UpdateQuestionLessonsRequest
+    );
+    return response.data;
   },
 };

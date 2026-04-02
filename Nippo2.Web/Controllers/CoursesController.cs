@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nippo2.Data.Repositories;
+using Nippo2.Domain.DTOs.Course;
 using Nippo2.Domain.Models.CourseAggregate;
 using Nippo2.Web.DTOs.Course;
 
@@ -128,6 +129,58 @@ public class CoursesController : ControllerBase
         );
 
         return Ok(dto);
+    }
+
+    /// <summary>
+    /// GET /api/courses/{id}/lessons - Get all lessons from course for question linking.
+    /// </summary>
+    /// <param name="id">Course ID.</param>
+    /// <returns>All lessons from all learning modules in the course.</returns>
+    [HttpGet("{id:guid}/lessons")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult> GetCourseLessons(Guid id)
+    {
+        try
+        {
+            var course = await _courseRepository.GetCourseWithModulesByIdWithLessonsAsync(id);
+
+            if (course == null)
+                return NotFound($"Курс с ID {id} не найден");
+
+            var learningModules = course.Modules.OfType<LearningModule>().ToList();
+
+            // Force load lessons manually
+            foreach (var lm in learningModules)
+            {
+                Console.WriteLine($"=== LM {lm.Id}: {lm.Name}, Lessons: {lm.Lessons?.Count ?? 0} ===");
+            }
+
+            var lessons = learningModules
+                .SelectMany(m => m.Lessons ?? new List<Lesson>())
+                .OrderBy(l => l.OrderNumber)
+                .Select(l => new LessonDto(
+                    l.Id,
+                    l.Name,
+                    l.Text,
+                    l.ImageUrls.AsReadOnly(),
+                    l.VideoUrls.AsReadOnly(),
+                    l.OrderNumber
+                ))
+                .ToList();
+
+
+            return Ok(lessons);
+        }
+        catch (Exception ex)
+        {
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"=== INNER: {ex.InnerException.Message} ===");
+            }
+
+            _logger.LogError(ex, "Error getting course lessons for course {CourseId}", id);
+            return StatusCode(500, new { error = ex.Message, type = ex.GetType().Name });
+        }
     }
 
     /// <summary>

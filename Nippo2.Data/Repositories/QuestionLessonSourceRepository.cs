@@ -15,16 +15,16 @@ public class QuestionLessonSourceRepository : StandardRepository<QuestionLessonS
 
     public async Task<IEnumerable<Lesson>> GetLessonsByQuestionIdAsync(Guid questionId)
     {
-        return await _dbSet.Where(s => s.QuestionId == questionId).Select(s => s.Lesson).ToListAsync();
+        return await _dbSet.Where(s => s.QuestionId == questionId).Select(s => s.Lesson!).ToListAsync();
     }
 
     public async Task<IEnumerable<QuestionLessonSource>> GetByCourseIdAsync(Guid courseId)
     {
         return await _dbSet
-            .Include(s => s.Question)
-                .ThenInclude(q => q.TestModule)
-            .Include(s => s.Lesson)
-            .Where(s => s.Question.TestModule.CourseId == courseId)
+            .Include(s => s.Question!)
+                .ThenInclude(q => q!.TestModule)
+            .Include(s => s.Lesson!)
+            .Where(s => s.Question!.TestModule!.CourseId == courseId)
             .ToListAsync();
     }
 

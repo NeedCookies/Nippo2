@@ -5,6 +5,7 @@ using Nippo2.Data.Repositories;
 using Nippo2.Domain.DTOs.Course;
 using Nippo2.Domain.Models.CourseAggregate;
 using Nippo2.Web.DTOs.Course;
+using Nippo2.Web.DTOs.Verification;
 
 namespace Nippo2.Web.Controllers;
 
@@ -274,6 +275,81 @@ public class QuestionsController(
         );
 
         return Ok();
+    }
+
+    /// <summary>
+    /// GET /api/courses/{courseId}/testmodules/{moduleId}/questions/{questionId}/lessons - Get linked lessons for a question.
+    /// </summary>
+    [HttpGet("{questionId:guid}/lessons")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<GetQuestionLessonsResponse>> GetQuestionLessons(
+        Guid courseId,
+        Guid moduleId,
+        Guid questionId
+    )
+    {
+        try
+        {
+            var question = await questionRepository.GetByIdAsync(questionId);
+
+            if (question == null || question.TestModuleId != moduleId)
+                return NotFound($"Вопрос с ID {questionId} не найден");
+
+            var links = await testModuleRepository.GetQuestionLessonLinksAsync(questionId);
+
+            var response = new GetQuestionLessonsResponse(
+                questionId,
+                links
+                    .Select(l => new QuestionLessonLinkDto(
+                        l.LessonId,
+                        l.Lesson?.Name ?? string.Empty,
+                        l.Lesson?.Text?.Length > 200 ? l.Lesson.Text[..200] + "..." : l.Lesson?.Text ?? string.Empty
+                    ))
+                    .ToList()
+            );
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting question lessons for question {QuestionId}", questionId);
+            return StatusCode(500, $"Internal error: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// PUT /api/courses/{courseId}/testmodules/{moduleId}/questions/{questionId}/lessons - Update linked lessons for a question.
+    /// </summary>
+    [HttpPut("{questionId:guid}/lessons")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<GetQuestionLessonsResponse>> UpdateQuestionLessons(
+        Guid courseId,
+        Guid moduleId,
+        Guid questionId,
+        [FromBody] UpdateQuestionLessonsRequest request
+    )
+    {
+        var question = await questionRepository.GetByIdAsync(questionId);
+
+        if (question == null || question.TestModuleId != moduleId)
+            return NotFound($"Вопрос с ID {questionId} не найден");
+
+        await testModuleRepository.UpdateQuestionLessonLinksAsync(questionId, request.LessonIds);
+
+        var links = await testModuleRepository.GetQuestionLessonLinksAsync(questionId);
+
+        var response = new GetQuestionLessonsResponse(
+            questionId,
+            links
+                .Select(l => new QuestionLessonLinkDto(
+                    l.LessonId,
+                    l.Lesson?.Name ?? string.Empty,
+                    l.Lesson?.Text?.Length > 200 ? l.Lesson.Text[..200] + "..." : l.Lesson?.Text ?? string.Empty
+                ))
+                .ToList()
+        );
+
+        return Ok(response);
     }
 
     private Guid GetCurrentUserId()

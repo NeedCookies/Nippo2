@@ -31,34 +31,6 @@ public class LessonsController : ControllerBase
     }
 
     /// <summary>
-    /// GET /api/courses/{courseId}/lessons - Get all lessons in course.
-    /// </summary>
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<LessonDto>>> GetAll(Guid courseId)
-    {
-        var userId = GetCurrentUserId();
-        var course = await _courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
-
-        if (course == null)
-            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав на просмотр");
-
-        var learningModules = course.Modules.OfType<LearningModule>().ToList();
-        var allLessons = learningModules
-            .SelectMany(m => m.Lessons)
-            .OrderBy(l => l.OrderNumber)
-            .Select(l => new LessonDto(
-                l.Id,
-                l.Name,
-                l.Text,
-                l.ImageUrls.AsReadOnly(),
-                l.VideoUrls.AsReadOnly(),
-                l.OrderNumber
-            ));
-
-        return Ok(allLessons);
-    }
-
-    /// <summary>
     /// GET /api/courses/{courseId}/lessons/{id} - Get lesson by id.
     /// </summary>
     [HttpGet("{id:guid}")]

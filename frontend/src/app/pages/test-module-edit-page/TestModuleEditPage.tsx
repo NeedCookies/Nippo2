@@ -8,6 +8,7 @@ import { Card } from '../../../shared/ui/Card';
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
 import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
 import { NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
+import { QuestionLessonsEditor } from './QuestionLessonsEditor';
 import {
   IconArrowLeft,
   IconPlus,
@@ -250,53 +251,59 @@ export const TestModuleEditPage = () => {
               ) : (
                 <div className="space-y-3">
                   {questions.map((question, index) => (
-                    <div
-                      key={question.id}
-                      className="group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-200 hover:border-emerald-300 hover:shadow-md transition-all"
-                    >
-                      <div className="flex items-center gap-4 flex-1">
-                        <div className="inline-flex items-center justify-center w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg text-sm font-bold flex-shrink-0">
-                          {index + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-medium text-gray-900 truncate">{question.questionText}</h4>
-                            {question.isOpenEnded && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
-                                Открытый
-                              </span>
+                    <div key={question.id}>
+                      <div className="group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-200 hover:border-emerald-300 hover:shadow-md transition-all">
+                        <div className="flex items-center gap-4 flex-1">
+                          <div className="inline-flex items-center justify-center w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg text-sm font-bold flex-shrink-0">
+                            {index + 1}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-medium text-gray-900 truncate">{question.questionText}</h4>
+                              {question.isOpenEnded && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
+                                  Открытый
+                                </span>
+                              )}
+                            </div>
+                            {!question.isOpenEnded && (
+                              <p className="text-sm text-emerald-600 font-medium">
+                                Ответ: {question.rightAnswer}
+                              </p>
                             )}
                           </div>
-                          {!question.isOpenEnded && (
-                            <p className="text-sm text-emerald-600 font-medium">
-                              Ответ: {question.rightAnswer}
-                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                          {question.isOpenEnded && (
+                            <Link
+                              to={routes.testModuleGrading(courseId!, moduleId!, question.id)}
+                              className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                              title="Проверить ответы"
+                            >
+                              <IconClipboardCheck className="w-4 h-4" />
+                            </Link>
                           )}
+                          <button
+                            onClick={() => handleEditQuestion(question)}
+                            className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                          >
+                            <IconEdit className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteQuestion(question.id)}
+                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          >
+                            <IconTrash className="w-4 h-4" />
+                          </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                        {question.isOpenEnded && (
-                          <Link
-                            to={routes.testModuleGrading(courseId!, moduleId!, question.id)}
-                            className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                            title="Проверить ответы"
-                          >
-                            <IconClipboardCheck className="w-4 h-4" />
-                          </Link>
-                        )}
-                        <button
-                          onClick={() => handleEditQuestion(question)}
-                          className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                        >
-                          <IconEdit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteQuestion(question.id)}
-                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                          <IconTrash className="w-4 h-4" />
-                        </button>
-                      </div>
+                      {question.isOpenEnded && (
+                        <QuestionLessonsEditor
+                          courseId={courseId!}
+                          moduleId={moduleId!}
+                          questionId={question.id}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

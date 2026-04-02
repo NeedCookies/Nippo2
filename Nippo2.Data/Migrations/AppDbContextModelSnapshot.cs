@@ -295,7 +295,7 @@ namespace Nippo2.Data.Migrations
                     b.HasIndex("AuthorId")
                         .IsUnique();
 
-                    b.ToTable("Courses");
+                    b.ToTable("Courses", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.CourseEnrollment", b =>
@@ -317,7 +317,7 @@ namespace Nippo2.Data.Migrations
                     b.HasIndex("UserId", "CourseId")
                         .IsUnique();
 
-                    b.ToTable("CourseEnrollments");
+                    b.ToTable("CourseEnrollments", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.Lesson", b =>
@@ -345,7 +345,7 @@ namespace Nippo2.Data.Migrations
 
                     b.HasIndex("LearningModuleId");
 
-                    b.ToTable("Lessons");
+                    b.ToTable("Lessons", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LessonProgress", b =>
@@ -369,7 +369,7 @@ namespace Nippo2.Data.Migrations
                     b.HasIndex("EnrollmentId", "LessonId")
                         .IsUnique();
 
-                    b.ToTable("LessonProgress");
+                    b.ToTable("LessonProgress", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.ModuleBase", b =>
@@ -419,7 +419,7 @@ namespace Nippo2.Data.Migrations
 
                     b.HasIndex("TestModuleId");
 
-                    b.ToTable("Questions");
+                    b.ToTable("Questions", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.QuestionAttempt", b =>
@@ -452,7 +452,7 @@ namespace Nippo2.Data.Migrations
 
                     b.HasIndex("QuestionId");
 
-                    b.ToTable("QuestionAttempts");
+                    b.ToTable("QuestionAttempts", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.QuestionLessonSource", b =>
@@ -470,7 +470,7 @@ namespace Nippo2.Data.Migrations
                     b.HasIndex("QuestionId", "LessonId")
                         .IsUnique();
 
-                    b.ToTable("QuestionLessonSources");
+                    b.ToTable("QuestionLessonSources", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.VerificationSessionAggregate.GeneratedQuestion", b =>
@@ -503,7 +503,7 @@ namespace Nippo2.Data.Migrations
 
                     b.HasIndex("SessionId");
 
-                    b.ToTable("GeneratedQuestions");
+                    b.ToTable("GeneratedQuestions", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.VerificationSessionAggregate.VerificationSession", b =>
@@ -535,14 +535,14 @@ namespace Nippo2.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.ToTable("VerificationSessions");
+                    b.ToTable("VerificationSessions", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.LearningModule", b =>
                 {
                     b.HasBaseType("Nippo2.Domain.Models.CourseAggregate.ModuleBase");
 
-                    b.ToTable("LearningModules");
+                    b.ToTable("LearningModules", (string)null);
                 });
 
             modelBuilder.Entity("Nippo2.Domain.Models.CourseAggregate.TestModule", b =>
@@ -552,7 +552,7 @@ namespace Nippo2.Data.Migrations
                     b.Property<int>("MaxAttempts")
                         .HasColumnType("integer");
 
-                    b.ToTable("TestModules");
+                    b.ToTable("TestModules", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

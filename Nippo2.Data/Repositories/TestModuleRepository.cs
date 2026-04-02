@@ -44,4 +44,27 @@ public class TestModuleRepository : StandardRepository<TestModule>, ITestModuleR
         await _db.SaveChangesAsync();
         return newQuestion.Entity;
     }
+
+    public async Task<IEnumerable<QuestionLessonSource>> GetQuestionLessonLinksAsync(Guid questionId)
+    {
+        return await _db
+            .QuestionLessonSources.Include(l => l.Lesson)
+            .Where(l => l.QuestionId == questionId)
+            .ToListAsync();
+    }
+
+    public async Task UpdateQuestionLessonLinksAsync(Guid questionId, IEnumerable<Guid> lessonIds)
+    {
+        var existingLinks = await _db.QuestionLessonSources.Where(l => l.QuestionId == questionId).ToListAsync();
+
+        _db.QuestionLessonSources.RemoveRange(existingLinks);
+
+        foreach (var lessonId in lessonIds)
+        {
+            var link = new QuestionLessonSource(questionId, lessonId);
+            _db.QuestionLessonSources.Add(link);
+        }
+
+        await _db.SaveChangesAsync();
+    }
 }
