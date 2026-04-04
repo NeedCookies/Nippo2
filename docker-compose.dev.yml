@@ -54,16 +54,13 @@ services:
     ports:
       - "8001:8000"
     environment:
-      - OLLAMA_HOST=http://host.docker.internal:11434
+      - OLLAMA_HOST=http://192.168.1.10:11434
       - CHROMADB_HOST=chromadb
       - CHROMADB_PORT=8000
       - MODEL_NAME=qwen3:8b
       - LOG_LEVEL=INFO
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on:
-      chromadb:
-        condition: service_healthy
     networks:
       - nippo-network
 

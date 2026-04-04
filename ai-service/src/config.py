@@ -9,9 +9,7 @@ class Settings(BaseSettings):
     embedding_model: str = "mxbai-embed-large"
     log_level: str = "INFO"
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    model_config = {"case_sensitive": False}
 
 
 settings = Settings()

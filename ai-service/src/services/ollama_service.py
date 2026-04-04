@@ -84,17 +84,31 @@ class OllamaService:
             num_predict=2048
         )
 
-        import json
+        import json, re
         response_text = response_text.strip()
 
+        # Убираем markdown блоки
         if response_text.startswith("```"):
             lines = response_text.split("\n")
             response_text = "\n".join(lines[1:-1] if lines[-1] == "```" else lines[1:])
 
+        # Фиксим частую ошибку LLM: лишние пробелы в ключах JSON (" "key" → "key")
+        response_text = re.sub(r'"\s+(\w+)"', r'"\1"', response_text)
+
+        # Пытаемся распарсить
         try:
             return json.loads(response_text)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse JSON: {e}\nResponse: {response_text}")
+            logger.error(f"Failed to parse JSON: {e}\nResponse: {response_text[:500]}")
+
+            # Пробуем найти JSON блок внутри текста
+            json_match = re.search(r'\{[\s\S]*\}', response_text)
+            if json_match:
+                try:
+                    return json.loads(json_match.group())
+                except json.JSONDecodeError:
+                    pass
+
             raise ValueError(f"Invalid JSON response: {response_text[:200]}")
 
 

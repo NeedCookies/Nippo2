@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Nippo2.Infrastructure.Abstractions;
 
 public interface IAiServiceClient
@@ -6,16 +8,28 @@ public interface IAiServiceClient
 }
 
 public record AiGenerateQuestionsRequest(
-    string QuestionText,
-    string StudentAnswer,
-    List<AiLessonContent> LessonsContent,
-    int Count,
-    string Difficulty,
-    string? SessionId = null
+    [property: JsonPropertyName("question_text")] string QuestionText,
+    [property: JsonPropertyName("student_answer")] string StudentAnswer,
+    [property: JsonPropertyName("lessons_content")] List<AiLessonContent> LessonsContent,
+    [property: JsonPropertyName("count")] int Count,
+    [property: JsonPropertyName("difficulty")] string Difficulty,
+    [property: JsonPropertyName("session_id")] string? SessionId = null
 );
 
-public record AiLessonContent(string LessonId, string Title, string Content);
+public record AiLessonContent(
+    [property: JsonPropertyName("lesson_id")] string LessonId,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("content")] string Content
+);
 
-public record AiGenerateQuestionsResponse(string SessionId, List<AiGeneratedQuestion> Questions);
+public record AiGenerateQuestionsResponse(
+    [property: JsonPropertyName("session_id")] string SessionId,
+    [property: JsonPropertyName("questions")] List<AiGeneratedQuestion> Questions
+);
 
-public record AiGeneratedQuestion(string Text, List<string> ExpectedKeywords, string Difficulty, string FocusArea);
+public record AiGeneratedQuestion(
+    [property: JsonPropertyName("text")] string Text,
+    [property: JsonPropertyName("expected_keywords")] List<string> ExpectedKeywords,
+    [property: JsonPropertyName("difficulty")] string Difficulty,
+    [property: JsonPropertyName("focus_area")] string FocusArea
+);
