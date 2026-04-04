@@ -13,4 +13,6 @@ public interface IVerificationSessionRepository : IStandardRepository<Verificati
     Task AddQuestionsAsync(VerificationSession session, IEnumerable<GeneratedQuestion> questions);
 
     Task<IEnumerable<GeneratedQuestion>> GetQuestionsBySessionIdAsync(Guid sessionId);
+
+    Task ClearQuestionsAsync(Guid sessionId);
 }

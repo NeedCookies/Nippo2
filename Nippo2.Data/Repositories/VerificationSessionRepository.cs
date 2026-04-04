@@ -10,14 +10,38 @@ public class VerificationSessionRepository : StandardRepository<VerificationSess
 
     public async Task<VerificationSession?> GetByIdWithQuestionsAsync(Guid id)
     {
-        return await _dbSet.Include(s => s.GeneratedQuestions).FirstOrDefaultAsync(s => s.Id == id);
+        var session = await _dbSet.FirstOrDefaultAsync(s => s.Id == id);
+
+        if (session == null)
+            return null;
+
+        var questions = await _db.Set<GeneratedQuestion>()
+            .Where(q => q.SessionId == id)
+            .OrderBy(q => q.OrderNumber)
+            .ToListAsync();
+
+        session.GeneratedQuestions.Clear();
+        session.GeneratedQuestions.AddRange(questions);
+
+        return session;
     }
 
     public async Task<VerificationSession?> GetByAttemptIdAsync(Guid attemptId)
     {
-        return await _dbSet
-            .Include(s => s.GeneratedQuestions)
-            .FirstOrDefaultAsync(s => s.QuestionAttemptId == attemptId);
+        var session = await _dbSet.FirstOrDefaultAsync(s => s.QuestionAttemptId == attemptId);
+
+        if (session == null)
+            return null;
+
+        var questions = await _db.Set<GeneratedQuestion>()
+            .Where(q => q.SessionId == session.Id)
+            .OrderBy(q => q.OrderNumber)
+            .ToListAsync();
+
+        session.GeneratedQuestions.Clear();
+        session.GeneratedQuestions.AddRange(questions);
+
+        return session;
     }
 
     public async Task<IEnumerable<VerificationSession>> GetByAuthorIdAsync(Guid authorId)
@@ -42,5 +66,13 @@ public class VerificationSessionRepository : StandardRepository<VerificationSess
             .Where(q => q.SessionId == sessionId)
             .OrderBy(q => q.OrderNumber)
             .ToListAsync();
+    }
+
+    public async Task ClearQuestionsAsync(Guid sessionId)
+    {
+        var questions = await _db.Set<GeneratedQuestion>().Where(q => q.SessionId == sessionId).ToListAsync();
+
+        _db.Set<GeneratedQuestion>().RemoveRange(questions);
+        await _db.SaveChangesAsync();
     }
 }

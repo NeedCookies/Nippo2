@@ -81,9 +81,11 @@ public class VerificationSessionsController(
             generatedQuestions[i].SetOrderNumber(i + 1);
         }
 
-        session.AddQuestions(generatedQuestions);
-
+        // Сохраняем сессию
         await sessionRepository.AddAsync(session);
+
+        // Сохраняем вопросы отдельно (GeneratedQuestions игнорируется в EF Core модели)
+        await sessionRepository.AddQuestionsAsync(session, generatedQuestions);
 
         logger.LogInformation(
             "Сессия проверки {SessionId} создана автором {AuthorId} для попытки {AttemptId}",
@@ -103,6 +105,18 @@ public class VerificationSessionsController(
 
         if (session is null)
             return NotFound($"Сессия с ID {id} не найдена");
+
+        return Ok(MapToDto(session));
+    }
+
+    [HttpGet("by-attempt/{attemptId:guid}")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<VerificationSessionDto>> GetVerificationSessionByAttempt(Guid attemptId)
+    {
+        var session = await sessionRepository.GetByAttemptIdAsync(attemptId);
+
+        if (session is null)
+            return NotFound();
 
         return Ok(MapToDto(session));
     }
@@ -177,6 +191,80 @@ public class VerificationSessionsController(
         }
 
         return NoContent();
+    }
+
+    [HttpPost("{id:guid}/regenerate")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult<VerificationSessionDto>> RegenerateQuestions(
+        Guid id,
+        [FromBody] RegenerateQuestionsRequest request
+    )
+    {
+        var session = await sessionRepository.GetByIdWithQuestionsAsync(id);
+
+        if (session is null)
+            return NotFound($"Сессия с ID {id} не найдена");
+
+        var attempt = await enrollmentRepository.GetQuestionAttemptWithDetailsAsync(session.QuestionAttemptId);
+        if (attempt is null)
+            return NotFound("Попытка ответа не найдена");
+
+        var lessonSources = await lessonSourceRepository.GetByQuestionIdAsync(attempt.QuestionId);
+        var lessons = lessonSources.Select(s => s.Lesson).ToList();
+
+        var lessonContents = lessons
+            .Where(l => l != null)
+            .Select(l => new AiLessonContent(
+                LessonId: l!.Id.ToString(),
+                Title: l.Name ?? string.Empty,
+                Content: l.Text ?? string.Empty
+            ))
+            .ToList();
+
+        var aiRequest = new AiGenerateQuestionsRequest(
+            QuestionText: attempt.Question?.QuestionText ?? string.Empty,
+            StudentAnswer: attempt.Answer ?? string.Empty,
+            LessonsContent: lessonContents,
+            Count: request.QuestionsCount ?? session.QuestionsCount,
+            Difficulty: request.Difficulty ?? session.Difficulty
+        );
+
+        var aiResponse = await aiServiceClient.GenerateQuestionsAsync(aiRequest);
+
+        // Удаляем старые вопросы из БД
+        await sessionRepository.ClearQuestionsAsync(id);
+
+        var generatedQuestions = aiResponse
+            .Questions.Select(
+                (q, index) =>
+                    new GeneratedQuestion(
+                        text: q.Text,
+                        expectedKeywords: q.ExpectedKeywords,
+                        difficulty: q.Difficulty,
+                        focusArea: q.FocusArea
+                    )
+            )
+            .ToList();
+
+        for (int i = 0; i < generatedQuestions.Count; i++)
+        {
+            generatedQuestions[i].SetOrderNumber(i + 1);
+        }
+
+        // Сохраняем новые вопросы в БД
+        await sessionRepository.AddQuestionsAsync(session, generatedQuestions);
+
+        // Обновляем сессию
+        await sessionRepository.UpdateAsync(session);
+
+        logger.LogInformation(
+            "Вопросы сессии {SessionId} перегенерированы ({Count} вопросов, сложность: {Difficulty})",
+            id,
+            session.QuestionsCount,
+            session.Difficulty
+        );
+
+        return Ok(MapToDto(session));
     }
 
     private Guid GetCurrentUserId()

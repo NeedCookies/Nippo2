@@ -168,7 +168,6 @@ public class CoursesController : ControllerBase
                 ))
                 .ToList();
 
-
             return Ok(lessons);
         }
         catch (Exception ex)

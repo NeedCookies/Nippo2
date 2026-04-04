@@ -26,3 +26,5 @@ public record GeneratedQuestionDto(
 public sealed record StartVerificationSessionRequest();
 
 public sealed record CompleteVerificationSessionRequest();
+
+public sealed record RegenerateQuestionsRequest(int? QuestionsCount = null, string? Difficulty = null);

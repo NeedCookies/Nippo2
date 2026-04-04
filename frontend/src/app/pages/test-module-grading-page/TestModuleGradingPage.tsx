@@ -1,24 +1,33 @@
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { coursesService } from '../../../shared/api/services';
-import { gradingService, type StudentAnswerDto } from '../../../shared/api/grading.service';
-import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
-import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
-import { Button } from '../../../shared/ui/Button';
-import { routes } from '../../../shared/types/routes';
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { coursesService } from "../../../shared/api/services";
+import {
+  gradingService,
+  type StudentAnswerDto,
+} from "../../../shared/api/grading.service";
+import {
+  verificationSessionService,
+  type CreateVerificationSessionRequest,
+} from "../../../shared/api/verification-session.service";
+import { LoadingPage } from "../../../shared/ui/LoadingSpinner";
+import { ErrorDisplay, NotFoundDisplay } from "../../../shared/ui/ErrorDisplay";
+import { Button } from "../../../shared/ui/Button";
+import { VerificationSessionModal } from "./VerificationSessionModal";
+import { routes } from "../../../shared/types/routes";
 import {
   IconArrowLeft,
   IconClipboardCheck,
   IconUser,
   IconCheck,
   IconX,
-} from '@tabler/icons-react';
+  IconBrain,
+} from "@tabler/icons-react";
 
 const GRADE_LABELS: Record<number, string> = {
-  2: '2 - Неудовлетворительно',
-  3: '3 - Удовлетворительно',
-  4: '4 - Хорошо',
-  5: '5 - Отлично',
+  2: "2 - Неудовлетворительно",
+  3: "3 - Удовлетворительно",
+  4: "4 - Хорошо",
+  5: "5 - Отлично",
 };
 
 export function TestModuleGradingPage() {
@@ -28,12 +37,26 @@ export function TestModuleGradingPage() {
     questionId?: string;
   }>();
 
+  const navigate = useNavigate();
+
   const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<StudentAnswerDto[]>([]);
-  const [gradingInProgress, setGradingInProgress] = useState<string | null>(null);
+  const [gradingInProgress, setGradingInProgress] = useState<string | null>(
+    null,
+  );
   const [selectedGrade, setSelectedGrade] = useState<number>(3);
+
+  // Verification session state
+  const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+  const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(
+    null,
+  );
+  const [existingSessions, setExistingSessions] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     if (!courseId) return;
@@ -41,10 +64,11 @@ export function TestModuleGradingPage() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const courseData = await coursesService.getCourseByIdWithLessons(courseId);
+        const courseData =
+          await coursesService.getCourseByIdWithLessons(courseId);
         setCourse(courseData);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Ошибка загрузки');
+        setError(err instanceof Error ? err.message : "Ошибка загрузки");
       } finally {
         setLoading(false);
       }
@@ -61,11 +85,28 @@ export function TestModuleGradingPage() {
         const answersData = await gradingService.getStudentAnswers(
           courseId,
           moduleId,
-          questionId
+          questionId,
         );
         setAnswers(answersData);
+
+        // Проверяем существующие сессии для каждого ответа
+        const sessions: Record<string, string> = {};
+        for (const answer of answersData) {
+          try {
+            const session =
+              await verificationSessionService.getSessionByAttemptId(
+                answer.attemptId,
+              );
+            if (session && session.status !== "Cancelled") {
+              sessions[answer.attemptId] = session.id;
+            }
+          } catch {
+            // Нет сессии - это нормально
+          }
+        }
+        setExistingSessions(sessions);
       } catch (err) {
-        console.error('Failed to fetch answers:', err);
+        console.error("Failed to fetch answers:", err);
       }
     };
 
@@ -82,7 +123,7 @@ export function TestModuleGradingPage() {
         moduleId,
         questionId,
         attemptId,
-        selectedGrade
+        selectedGrade,
       );
 
       setAnswers((prev) =>
@@ -94,13 +135,67 @@ export function TestModuleGradingPage() {
                 isGraded: true,
                 gradedAt: new Date().toISOString(),
               }
-            : a
-        )
+            : a,
+        ),
       );
     } catch (err) {
-      console.error('Failed to grade answer:', err);
+      console.error("Failed to grade answer:", err);
     } finally {
       setGradingInProgress(null);
+    }
+  };
+
+  const handleOpenSessionModal = (attemptId: string) => {
+    const existingSessionId = existingSessions[attemptId];
+
+    if (existingSessionId) {
+      // Переходим к существующей сессии
+      navigate(
+        routes.verificationSession(
+          courseId!,
+          moduleId!,
+          questionId!,
+          existingSessionId,
+        ),
+      );
+      return;
+    }
+
+    // Открываем модалку создания новой сессии
+    setSelectedAttemptId(attemptId);
+    setIsSessionModalOpen(true);
+  };
+
+  const handleCreateSession = async (
+    questionsCount: number,
+    difficulty: string,
+  ) => {
+    if (!selectedAttemptId) return;
+
+    setIsCreatingSession(true);
+    try {
+      const request: CreateVerificationSessionRequest = {
+        attemptId: selectedAttemptId,
+        questionsCount,
+        difficulty: difficulty as "easy" | "medium" | "hard",
+      };
+
+      const session = await verificationSessionService.createSession(request);
+
+      // Navigate to session page
+      navigate(
+        routes.verificationSession(
+          courseId!,
+          moduleId!,
+          questionId!,
+          session.id,
+        ),
+      );
+    } catch (err) {
+      console.error("Failed to create session:", err);
+      throw err; // Re-throw to be caught by modal
+    } finally {
+      setIsCreatingSession(false);
     }
   };
 
@@ -122,9 +217,8 @@ export function TestModuleGradingPage() {
     return <NotFoundDisplay title="Модуль не найден" />;
   }
 
-  const openEndedQuestions = testModule.questions?.filter(
-    (q: any) => q.isOpenEnded
-  ) || [];
+  const openEndedQuestions =
+    testModule.questions?.filter((q: any) => q.isOpenEnded) || [];
 
   const currentQuestion = questionId
     ? openEndedQuestions.find((q: any) => q.id === questionId)
@@ -147,9 +241,7 @@ export function TestModuleGradingPage() {
               <IconArrowLeft className="w-5 h-5" />
               Назад к редактированию курса
             </Link>
-            <div className="text-sm text-gray-500">
-              Проверка ответов
-            </div>
+            <div className="text-sm text-gray-500">Проверка ответов</div>
           </div>
         </div>
       </header>
@@ -162,8 +254,12 @@ export function TestModuleGradingPage() {
               <IconClipboardCheck className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-medium text-gray-500">{testModule.name}</h2>
-              <p className="text-sm text-gray-400">Тест • Вопросы с открытым ответом</p>
+              <h2 className="text-lg font-medium text-gray-500">
+                {testModule.name}
+              </h2>
+              <p className="text-sm text-gray-400">
+                Тест • Вопросы с открытым ответом
+              </p>
             </div>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mt-4">
@@ -186,14 +282,18 @@ export function TestModuleGradingPage() {
             ) : (
               openEndedQuestions.map((question: any) => {
                 const questionAnswers = answers.filter(
-                  (a) => !a.isGraded
+                  (a) => !a.isGraded,
                 ).length;
                 return (
                   <Link
                     key={question.id}
-                    to={routes.testModuleGrading(courseId!, moduleId!, question.id)}
+                    to={routes.testModuleGrading(
+                      courseId!,
+                      moduleId!,
+                      question.id,
+                    )}
                     className={`block p-4 hover:bg-gray-50 transition-colors ${
-                      questionId === question.id ? 'bg-purple-50' : ''
+                      questionId === question.id ? "bg-purple-50" : ""
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -260,8 +360,8 @@ export function TestModuleGradingPage() {
                         </p>
                       </div>
                       <p className="text-xs text-gray-400 mt-1">
-                        Отправлено:{' '}
-                        {new Date(answer.submittedAt).toLocaleString('ru-RU')}
+                        Отправлено:{" "}
+                        {new Date(answer.submittedAt).toLocaleString("ru-RU")}
                       </p>
                     </div>
 
@@ -270,8 +370,8 @@ export function TestModuleGradingPage() {
                       <div
                         className={`p-4 rounded-lg border ${
                           (answer.grade ?? 0) >= 3
-                            ? 'bg-green-50 border-green-200'
-                            : 'bg-red-50 border-red-200'
+                            ? "bg-green-50 border-green-200"
+                            : "bg-red-50 border-red-200"
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -283,59 +383,111 @@ export function TestModuleGradingPage() {
                           <span
                             className={`font-medium ${
                               (answer.grade ?? 0) >= 3
-                                ? 'text-green-700'
-                                : 'text-red-700'
+                                ? "text-green-700"
+                                : "text-red-700"
                             }`}
                           >
-                            Оценка: {answer.grade} -{' '}
-                            {(answer.grade ?? 0) >= 3 ? 'Зачтено' : 'Не зачтено'}
+                            Оценка: {answer.grade} -{" "}
+                            {(answer.grade ?? 0) >= 3
+                              ? "Зачтено"
+                              : "Не зачтено"}
                           </span>
                           {answer.gradedAt && (
                             <span className="text-sm text-gray-500 ml-2">
-                              ({new Date(answer.gradedAt).toLocaleDateString('ru-RU')})
+                              (
+                              {new Date(answer.gradedAt).toLocaleDateString(
+                                "ru-RU",
+                              )}
+                              )
                             </span>
                           )}
                         </div>
                       </div>
                     ) : (
                       /* Grade Form */
-                      <div className="flex items-center gap-4">
-                        <div className="flex gap-2">
-                          {[2, 3, 4, 5].map((grade) => (
-                            <button
-                              key={grade}
-                              onClick={() => setSelectedGrade(grade)}
-                              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                selectedGrade === grade
-                                  ? 'bg-purple-600 text-white'
-                                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                              }`}
-                            >
-                              {grade}
-                            </button>
-                          ))}
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                          <div className="flex gap-2">
+                            {[2, 3, 4, 5].map((grade) => (
+                              <button
+                                key={grade}
+                                onClick={() => setSelectedGrade(grade)}
+                                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                  selectedGrade === grade
+                                    ? "bg-purple-600 text-white"
+                                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                                }`}
+                              >
+                                {grade}
+                              </button>
+                            ))}
+                          </div>
+                          <select
+                            value={selectedGrade}
+                            onChange={(e) =>
+                              setSelectedGrade(Number(e.target.value))
+                            }
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                          >
+                            {Object.entries(GRADE_LABELS).map(
+                              ([value, label]) => (
+                                <option key={value} value={value}>
+                                  {label}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                          <Button
+                            onClick={() => handleGrade(answer.attemptId)}
+                            disabled={gradingInProgress === answer.attemptId}
+                            variant="primary"
+                            size="sm"
+                          >
+                            {gradingInProgress === answer.attemptId
+                              ? "Сохранение..."
+                              : "Выставить оценку"}
+                          </Button>
                         </div>
-                        <select
-                          value={selectedGrade}
-                          onChange={(e) => setSelectedGrade(Number(e.target.value))}
-                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                        >
-                          {Object.entries(GRADE_LABELS).map(([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          onClick={() => handleGrade(answer.attemptId)}
-                          disabled={gradingInProgress === answer.attemptId}
-                          variant="primary"
-                          size="sm"
-                        >
-                          {gradingInProgress === answer.attemptId
-                            ? 'Сохранение...'
-                            : 'Выставить оценку'}
-                        </Button>
+
+                        {/* AI Verification Button */}
+                        <div className="pt-4 border-t border-gray-200">
+                          {existingSessions[answer.attemptId] ? (
+                            <div className="flex items-center gap-3">
+                              <Button
+                                onClick={() =>
+                                  handleOpenSessionModal(answer.attemptId)
+                                }
+                                variant="secondary"
+                                size="sm"
+                                className="bg-gradient-to-r from-emerald-600 to-green-600 text-white border-none hover:from-emerald-700 hover:to-green-700"
+                              >
+                                <IconBrain className="w-4 h-4 mr-2" />
+                                Открыть сессию проверки
+                              </Button>
+                              <span className="text-xs text-emerald-600 font-medium">
+                                Сессия уже создана
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <Button
+                                onClick={() =>
+                                  handleOpenSessionModal(answer.attemptId)
+                                }
+                                variant="secondary"
+                                size="sm"
+                                className="bg-gradient-to-r from-violet-600 to-purple-600 text-white border-none hover:from-violet-700 hover:to-purple-700"
+                              >
+                                <IconBrain className="w-4 h-4 mr-2" />
+                                ИИ-проверка знаний
+                              </Button>
+                              <p className="text-xs text-gray-500 mt-2">
+                                ИИ сгенерирует персонализированные вопросы на
+                                основе ответа студента
+                              </p>
+                            </>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -345,6 +497,14 @@ export function TestModuleGradingPage() {
           </div>
         )}
       </main>
+
+      {/* Verification Session Modal */}
+      <VerificationSessionModal
+        isOpen={isSessionModalOpen}
+        onClose={() => setIsSessionModalOpen(false)}
+        onCreateSession={handleCreateSession}
+        isCreating={isCreatingSession}
+      />
     </div>
   );
 }

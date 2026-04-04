@@ -13,6 +13,7 @@ import { TestModuleGradingPage } from "../pages";
 import { LearningModuleEditPage } from "../pages/learning-module-edit-page";
 import { LearningModulePage } from "../pages/learning-module-page/LearningModulePage";
 import { TestModulePage } from "../pages/test-module-page/TestModulePage";
+import { VerificationSessionPage } from "../pages/test-module-grading-page/VerificationSessionPage";
 
 export const router = createBrowserRouter([
   {
@@ -62,6 +63,10 @@ export const router = createBrowserRouter([
   {
     path: "/profile/courses/:courseId/test-modules/:moduleId/grading/:questionId?",
     element: <TestModuleGradingPage />,
+  },
+  {
+    path: "/profile/courses/:courseId/test-modules/:moduleId/grading/:questionId/session/:sessionId",
+    element: <VerificationSessionPage />,
   },
   {
     path: "/profile/courses/:courseId/learning-modules/:moduleId/edit",

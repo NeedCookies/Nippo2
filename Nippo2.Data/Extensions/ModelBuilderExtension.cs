@@ -174,17 +174,9 @@ public static class ModelBuilderExtension
 
         modelBuilder.Entity<QuestionLessonSource>(entity =>
         {
-            entity
-                .HasOne(s => s.Question)
-                .WithMany()
-                .HasForeignKey(s => s.QuestionId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(s => s.Question).WithMany().HasForeignKey(s => s.QuestionId).OnDelete(DeleteBehavior.Cascade);
 
-            entity
-                .HasOne(s => s.Lesson)
-                .WithMany()
-                .HasForeignKey(s => s.LessonId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(s => s.Lesson).WithMany().HasForeignKey(s => s.LessonId).OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(s => new { s.QuestionId, s.LessonId }).IsUnique();
         });
@@ -205,17 +197,12 @@ public static class ModelBuilderExtension
                     list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default),
                     json => JsonSerializer.Deserialize<List<string>>(json, JsonSerializerOptions.Default) ?? new()
                 )
-                .HasColumnType("jsonb")
-                .Metadata.SetValueComparer(default(ListStringComparer));
+                .HasColumnType("jsonb");
 
             entity.Property(q => q.Difficulty).HasMaxLength(50);
             entity.Property(q => q.FocusArea).HasMaxLength(50);
 
-            entity
-                .HasOne(q => q.Session)
-                .WithMany()
-                .HasForeignKey(q => q.SessionId)
-                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(q => q.Session).WithMany().HasForeignKey(q => q.SessionId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
