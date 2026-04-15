@@ -1,5 +1,5 @@
-import { IconClipboardCheck, IconCheck } from '@tabler/icons-react';
-import type { QuestionDto } from '../../../../shared/types';
+import { IconClipboardCheck, IconCheck } from "@tabler/icons-react";
+import type { QuestionDto } from "../../../../shared/types";
 
 interface OpenEndedQuestionProps {
   question: QuestionDto;
@@ -32,10 +32,11 @@ export function OpenEndedQuestion({
       <div className="p-6">
         <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
           <p className="text-sm font-medium text-amber-800">
-            Это вопрос с открытым ответом. Ваш ответ будет проверен автором курса вручную.
+            Это вопрос с открытым ответом. Ваш ответ будет проверен автором
+            курса вручную.
           </p>
         </div>
-        <p className="text-lg text-gray-700 leading-relaxed">
+        <p className="text-lg text-gray-700 leading-relaxed break-words break-all">
           {question.questionText}
         </p>
         {question.rightAnswer && (
@@ -72,16 +73,19 @@ export function OpenEndedQuestion({
 
       {/* Graded */}
       {isGraded && grade !== undefined && (
-        <div className={`border-t ${grade >= 3 ? 'bg-green-50' : 'bg-red-50'}`}>
-          <div className={`px-6 py-4 flex items-start gap-3 ${grade >= 3 ? 'text-green-700' : 'text-red-700'}`}>
+        <div className={`border-t ${grade >= 3 ? "bg-green-50" : "bg-red-50"}`}>
+          <div
+            className={`px-6 py-4 flex items-start gap-3 ${grade >= 3 ? "text-green-700" : "text-red-700"}`}
+          >
             <IconCheck className="w-6 h-6 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Ваш ответ проверен</p>
               <p className="text-sm mt-1">
-                Оценка: {grade} ({grade >= 3 ? 'Зачтено' : 'Не зачтено'})
+                Оценка: {grade} ({grade >= 3 ? "Зачтено" : "Не зачтено"})
                 {result.gradedAt && (
                   <span className="block text-xs mt-1 opacity-75">
-                    Проверено: {new Date(result.gradedAt).toLocaleDateString('ru-RU')}
+                    Проверено:{" "}
+                    {new Date(result.gradedAt).toLocaleDateString("ru-RU")}
                   </span>
                 )}
               </p>
@@ -91,7 +95,9 @@ export function OpenEndedQuestion({
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Ваш ответ
             </label>
-            <div className={`p-4 border rounded-lg whitespace-pre-wrap ${grade >= 3 ? 'bg-white border-green-200 text-gray-700' : 'bg-white border-red-200 text-gray-700'}`}>
+            <div
+              className={`p-4 border rounded-lg whitespace-pre-wrap ${grade >= 3 ? "bg-white border-green-200 text-gray-700" : "bg-white border-red-200 text-gray-700"}`}
+            >
               {result.userAnswer}
             </div>
           </div>
@@ -116,7 +122,7 @@ export function OpenEndedQuestion({
             disabled={submitting || !answer?.trim()}
             className="mt-4 w-full px-6 py-3 bg-amber-600 text-white font-medium rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {submitting ? 'Отправка...' : 'Отправить ответ на проверку'}
+            {submitting ? "Отправка..." : "Отправить ответ на проверку"}
           </button>
         </div>
       )}

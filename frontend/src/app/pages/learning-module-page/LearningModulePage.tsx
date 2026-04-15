@@ -1,15 +1,22 @@
-import { useParams, Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { coursesService } from '../../../shared/api/services';
-import { useEnrollmentsStore } from '../../store/enrollments.store';
-import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
-import { ErrorDisplay, NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
-import { routes } from '../../../shared/types/routes';
-import type { CourseWithModulesDto } from '../../../shared/types';
-import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { useParams, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { coursesService } from "../../../shared/api/services";
+import { useEnrollmentsStore } from "../../store/enrollments.store";
+import { LoadingPage } from "../../../shared/ui/LoadingSpinner";
+import { ErrorDisplay, NotFoundDisplay } from "../../../shared/ui/ErrorDisplay";
+import { routes } from "../../../shared/types/routes";
+import type { CourseWithModulesDto } from "../../../shared/types";
+import {
+  IconArrowLeft,
+  IconChevronLeft,
+  IconChevronRight,
+} from "@tabler/icons-react";
 
 export function LearningModulePage() {
-  const { courseId, moduleId } = useParams<{ courseId: string; moduleId: string }>();
+  const { courseId, moduleId } = useParams<{
+    courseId: string;
+    moduleId: string;
+  }>();
   const [course, setCourse] = useState<CourseWithModulesDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +32,11 @@ export function LearningModulePage() {
       setLoading(true);
       try {
         await fetchEnrollmentStatus(courseId);
-        const courseData = await coursesService.getCourseByIdWithLessons(courseId);
+        const courseData =
+          await coursesService.getCourseByIdWithLessons(courseId);
         setCourse(courseData);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Ошибка загрузки');
+        setError(err instanceof Error ? err.message : "Ошибка загрузки");
       } finally {
         setLoading(false);
       }
@@ -50,38 +58,54 @@ export function LearningModulePage() {
   }
 
   if (!isEnrolled) {
-    return <NotFoundDisplay title="Доступ запрещен" message="Вы не записаны на этот курс" />;
+    return (
+      <NotFoundDisplay
+        title="Доступ запрещен"
+        message="Вы не записаны на этот курс"
+      />
+    );
   }
 
-  const learningModule = course.learningModules?.find(m => m.id === moduleId);
+  const learningModule = course.learningModules?.find((m) => m.id === moduleId);
 
   if (!learningModule) {
-    return <NotFoundDisplay title="Модуль не найден" message="Учебный модуль не найден в этом курсе" />;
+    return (
+      <NotFoundDisplay
+        title="Модуль не найден"
+        message="Учебный модуль не найден в этом курсе"
+      />
+    );
   }
 
-  const lessons = learningModule.lessons?.sort((a, b) => a.orderNumber - b.orderNumber) || [];
+  const lessons =
+    learningModule.lessons?.sort((a, b) => a.orderNumber - b.orderNumber) || [];
   const currentLesson = lessons[currentLessonIndex];
 
   if (!currentLesson) {
-    return <NotFoundDisplay title="Уроки не найдены" message="В этом модуле пока нет уроков" />;
+    return (
+      <NotFoundDisplay
+        title="Уроки не найдены"
+        message="В этом модуле пока нет уроков"
+      />
+    );
   }
 
   const hasPrev = currentLessonIndex > 0;
   const hasNext = currentLessonIndex < lessons.length - 1;
 
   const goToPrev = () => {
-    if (hasPrev) setCurrentLessonIndex(i => i - 1);
+    if (hasPrev) setCurrentLessonIndex((i) => i - 1);
   };
 
   const goToNext = () => {
-    if (hasNext) setCurrentLessonIndex(i => i + 1);
+    if (hasNext) setCurrentLessonIndex((i) => i + 1);
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-4 flex items-center justify-between">
             <Link
               to={routes.courseDetail(courseId!)}
@@ -98,11 +122,15 @@ export function LearningModulePage() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Module & Lesson Title */}
         <div className="mb-8">
-          <h2 className="text-lg font-medium text-gray-500 mb-2">{learningModule.name}</h2>
-          <h1 className="text-3xl font-bold text-gray-900">{currentLesson.name}</h1>
+          <h2 className="text-lg font-medium text-gray-500 mb-2">
+            {learningModule.name}
+          </h2>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {currentLesson.name}
+          </h1>
         </div>
 
         {/* Lesson Content */}
@@ -119,7 +147,9 @@ export function LearningModulePage() {
           {/* Images */}
           {currentLesson.imageUrls && currentLesson.imageUrls.length > 0 && (
             <div className="p-8 border-t border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Изображения</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                Изображения
+              </h3>
               <div className="space-y-4">
                 {currentLesson.imageUrls.map((url, index) => (
                   <img
@@ -136,10 +166,15 @@ export function LearningModulePage() {
           {/* Videos */}
           {currentLesson.videoUrls && currentLesson.videoUrls.length > 0 && (
             <div className="p-8 border-t border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Видео</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                Видео
+              </h3>
               <div className="space-y-4">
                 {currentLesson.videoUrls.map((url, index) => (
-                  <div key={index} className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center">
+                  <div
+                    key={index}
+                    className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center"
+                  >
                     <video
                       src={url}
                       controls
@@ -161,8 +196,8 @@ export function LearningModulePage() {
                 disabled={!hasPrev}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                   hasPrev
-                    ? 'bg-white text-gray-700 hover:bg-gray-100 shadow-sm'
-                    : 'text-gray-300 cursor-not-allowed'
+                    ? "bg-white text-gray-700 hover:bg-gray-100 shadow-sm"
+                    : "text-gray-300 cursor-not-allowed"
                 }`}
               >
                 <IconChevronLeft className="w-5 h-5" />
@@ -177,10 +212,10 @@ export function LearningModulePage() {
                     onClick={() => setCurrentLessonIndex(index)}
                     className={`w-3 h-3 rounded-full transition-colors ${
                       index === currentLessonIndex
-                        ? 'bg-blue-600'
+                        ? "bg-blue-600"
                         : index < currentLessonIndex
-                        ? 'bg-green-500'
-                        : 'bg-gray-300 hover:bg-gray-400'
+                          ? "bg-green-500"
+                          : "bg-gray-300 hover:bg-gray-400"
                     }`}
                     title={lesson.name}
                   />
@@ -192,8 +227,8 @@ export function LearningModulePage() {
                 disabled={!hasNext}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                   hasNext
-                    ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'
-                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    ? "bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
                 }`}
               >
                 Следующий урок

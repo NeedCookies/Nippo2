@@ -161,9 +161,9 @@ export const LearningModuleEditPage = () => {
       return <LoadingPage />;
     }
     return (
-      <NotFoundDisplay 
-        title="Учебный модуль не найден" 
-        message="Запрошенный учебный модуль не существует" 
+      <NotFoundDisplay
+        title="Учебный модуль не найден"
+        message="Запрошенный учебный модуль не существует"
       />
     );
   }
@@ -172,7 +172,7 @@ export const LearningModuleEditPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-md border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-6">
             <button
               onClick={handleCancel}
@@ -208,7 +208,7 @@ export const LearningModuleEditPage = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {error && <ErrorMessage message={error} />}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -269,25 +269,23 @@ export const LearningModuleEditPage = () => {
                   {lessons.map((lesson, index) => (
                     <div
                       key={lesson.id}
-                      className="group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all"
+                      className="group flex items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all"
                     >
-                      <div className="flex items-center gap-4 flex-1">
-                        <div className="inline-flex items-center justify-center w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg text-sm font-bold flex-shrink-0">
-                          {index + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-medium text-gray-900 truncate">
-                            {lesson.name}
-                          </h4>
-                          <p className="text-sm text-gray-500 truncate">
-                            {lesson.text
-                              ? lesson.text.slice(0, 100) +
-                                (lesson.text.length > 100 ? "..." : "")
-                              : "Нет текста"}
-                          </p>
-                        </div>
+                      <div className="inline-flex items-center justify-center w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg text-sm font-bold flex-shrink-0">
+                        {index + 1}
                       </div>
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-gray-900 truncate">
+                          {lesson.name}
+                        </h4>
+                        <p className="text-sm text-gray-500 truncate">
+                          {lesson.text
+                            ? lesson.text.slice(0, 100) +
+                              (lesson.text.length > 100 ? "..." : "")
+                            : "Нет текста"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 w-[72px] justify-end">
                         <button
                           onClick={() => handleEditLesson(lesson)}
                           className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -352,7 +350,7 @@ export const LearningModuleEditPage = () => {
                       placeholder="Введите текст урока..."
                       required
                       rows={8}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors resize-none"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors resize-none break-words break-all"
                     />
                   </div>
 

@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
-import { testModulesService } from '../../../shared/api/services';
-import { routes } from '../../../shared/types/routes';
-import { Button } from '../../../shared/ui/Button';
-import { Input } from '../../../shared/ui/Input';
-import { Card } from '../../../shared/ui/Card';
-import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
-import { LoadingPage } from '../../../shared/ui/LoadingSpinner';
-import { NotFoundDisplay } from '../../../shared/ui/ErrorDisplay';
-import { QuestionLessonsEditor } from './QuestionLessonsEditor';
+import { useState, useEffect } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import { testModulesService } from "../../../shared/api/services";
+import { routes } from "../../../shared/types/routes";
+import { Button } from "../../../shared/ui/Button";
+import { Input } from "../../../shared/ui/Input";
+import { Card } from "../../../shared/ui/Card";
+import { ErrorMessage } from "../../../shared/ui/ErrorMessage";
+import { LoadingPage } from "../../../shared/ui/LoadingSpinner";
+import { NotFoundDisplay } from "../../../shared/ui/ErrorDisplay";
+import { QuestionLessonsEditor } from "./QuestionLessonsEditor";
 import {
   IconArrowLeft,
   IconPlus,
@@ -17,13 +17,13 @@ import {
   IconTestPipe,
   IconCheck,
   IconClipboardCheck,
-} from '@tabler/icons-react';
+} from "@tabler/icons-react";
 import type {
   TestModuleDto,
   QuestionDto,
   CreateQuestionRequest,
   UpdateQuestionRequest,
-} from '../../../shared/types';
+} from "../../../shared/types";
 
 interface QuestionFormData {
   questionText: string;
@@ -33,16 +33,21 @@ interface QuestionFormData {
 
 export const TestModuleEditPage = () => {
   const navigate = useNavigate();
-  const { courseId, moduleId } = useParams<{ courseId: string; moduleId: string }>();
+  const { courseId, moduleId } = useParams<{
+    courseId: string;
+    moduleId: string;
+  }>();
 
   const [module, setModule] = useState<TestModuleDto | null>(null);
   const [questions, setQuestions] = useState<QuestionDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showQuestionForm, setShowQuestionForm] = useState(false);
-  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(
+    null,
+  );
   const [questionFormData, setQuestionFormData] = useState<QuestionFormData>({
-    questionText: '',
-    rightAnswer: '',
+    questionText: "",
+    rightAnswer: "",
     isOpenEnded: false,
   });
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +70,7 @@ export const TestModuleEditPage = () => {
       setModule(moduleData as TestModuleDto);
       setQuestions(questionsData as QuestionDto[]);
     } catch {
-      setError('Ошибка загрузки данных тестового модуля');
+      setError("Ошибка загрузки данных тестового модуля");
     } finally {
       setIsLoading(false);
     }
@@ -81,15 +86,22 @@ export const TestModuleEditPage = () => {
         rightAnswer: questionFormData.rightAnswer || undefined,
         isOpenEnded: questionFormData.isOpenEnded,
       };
-      const newQuestion = await testModulesService.createQuestion(courseId, moduleId, data);
+      const newQuestion = await testModulesService.createQuestion(
+        courseId,
+        moduleId,
+        data,
+      );
       setQuestions([...questions, newQuestion]);
       resetQuestionForm();
     } catch {
-      setError('Ошибка создания вопроса');
+      setError("Ошибка создания вопроса");
     }
   };
 
-  const handleUpdateQuestion = async (e: React.FormEvent, questionId: string) => {
+  const handleUpdateQuestion = async (
+    e: React.FormEvent,
+    questionId: string,
+  ) => {
     e.preventDefault();
     if (!courseId || !moduleId) return;
 
@@ -103,31 +115,33 @@ export const TestModuleEditPage = () => {
       const updatedQuestion = await testModulesService.updateQuestion(
         courseId,
         moduleId,
-        data
+        data,
       );
-      setQuestions(questions.map((q) => (q.id === questionId ? updatedQuestion : q)));
+      setQuestions(
+        questions.map((q) => (q.id === questionId ? updatedQuestion : q)),
+      );
       resetQuestionForm();
     } catch {
-      setError('Ошибка обновления вопроса');
+      setError("Ошибка обновления вопроса");
     }
   };
 
   const handleDeleteQuestion = async (questionId: string) => {
     if (!courseId || !moduleId) return;
-    if (!confirm('Вы уверены, что хотите удалить этот вопрос?')) return;
+    if (!confirm("Вы уверены, что хотите удалить этот вопрос?")) return;
 
     try {
       await testModulesService.deleteQuestion(courseId, moduleId, questionId);
       setQuestions(questions.filter((q) => q.id !== questionId));
     } catch {
-      setError('Ошибка удаления вопроса');
+      setError("Ошибка удаления вопроса");
     }
   };
 
   const handleEditQuestion = (question: QuestionDto) => {
     setQuestionFormData({
       questionText: question.questionText,
-      rightAnswer: question.rightAnswer || '',
+      rightAnswer: question.rightAnswer || "",
       isOpenEnded: question.isOpenEnded,
     });
     setEditingQuestionId(question.id);
@@ -136,8 +150,8 @@ export const TestModuleEditPage = () => {
 
   const resetQuestionForm = () => {
     setQuestionFormData({
-      questionText: '',
-      rightAnswer: '',
+      questionText: "",
+      rightAnswer: "",
       isOpenEnded: false,
     });
     setEditingQuestionId(null);
@@ -154,9 +168,9 @@ export const TestModuleEditPage = () => {
       return <LoadingPage />;
     }
     return (
-      <NotFoundDisplay 
-        title="Тестовый модуль не найден" 
-        message="Запрошенный тестовый модуль не существует" 
+      <NotFoundDisplay
+        title="Тестовый модуль не найден"
+        message="Запрошенный тестовый модуль не существует"
       />
     );
   }
@@ -165,7 +179,7 @@ export const TestModuleEditPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-md border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-6">
             <button
               onClick={handleCancel}
@@ -181,9 +195,12 @@ export const TestModuleEditPage = () => {
                   <IconTestPipe className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">{module.name}</h2>
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    {module.name}
+                  </h2>
                   <p className="text-sm text-gray-500">
-                    Максимум попыток: {module.maxAttempts} | Вопросов: {questions.length}
+                    Максимум попыток: {module.maxAttempts} | Вопросов:{" "}
+                    {questions.length}
                   </p>
                 </div>
               </div>
@@ -199,7 +216,7 @@ export const TestModuleEditPage = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {error && <ErrorMessage message={error} />}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -212,9 +229,16 @@ export const TestModuleEditPage = () => {
                     <IconCheck className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900">Вопросы теста</h3>
+                    <h3 className="text-xl font-bold text-gray-900">
+                      Вопросы теста
+                    </h3>
                     <p className="text-sm text-gray-500">
-                      {questions.length} {questions.length === 1 ? 'вопрос' : questions.length >= 2 && questions.length <= 4 ? 'вопроса' : 'вопросов'}
+                      {questions.length}{" "}
+                      {questions.length === 1
+                        ? "вопрос"
+                        : questions.length >= 2 && questions.length <= 4
+                          ? "вопроса"
+                          : "вопросов"}
                     </p>
                   </div>
                 </div>
@@ -252,31 +276,35 @@ export const TestModuleEditPage = () => {
                 <div className="space-y-3">
                   {questions.map((question, index) => (
                     <div key={question.id}>
-                      <div className="group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-200 hover:border-emerald-300 hover:shadow-md transition-all">
-                        <div className="flex items-center gap-4 flex-1">
-                          <div className="inline-flex items-center justify-center w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg text-sm font-bold flex-shrink-0">
-                            {index + 1}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-medium text-gray-900 truncate">{question.questionText}</h4>
-                              {question.isOpenEnded && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
-                                  Открытый
-                                </span>
-                              )}
-                            </div>
-                            {!question.isOpenEnded && (
-                              <p className="text-sm text-emerald-600 font-medium">
-                                Ответ: {question.rightAnswer}
-                              </p>
+                      <div className="group flex items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 hover:border-emerald-300 hover:shadow-md transition-all">
+                        <div className="inline-flex items-center justify-center w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg text-sm font-bold flex-shrink-0">
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-medium text-gray-900 truncate">
+                              {question.questionText}
+                            </h4>
+                            {question.isOpenEnded && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 flex-shrink-0">
+                                Открытый
+                              </span>
                             )}
                           </div>
+                          {!question.isOpenEnded && (
+                            <p className="text-sm text-emerald-600 font-medium truncate">
+                              Ответ: {question.rightAnswer}
+                            </p>
+                          )}
                         </div>
-                        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 w-[108px] justify-end">
                           {question.isOpenEnded && (
                             <Link
-                              to={routes.testModuleGrading(courseId!, moduleId!, question.id)}
+                              to={routes.testModuleGrading(
+                                courseId!,
+                                moduleId!,
+                                question.id,
+                              )}
                               className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                               title="Проверить ответы"
                             >
@@ -316,18 +344,29 @@ export const TestModuleEditPage = () => {
             <div className="lg:col-span-1">
               <Card className="sticky top-24">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">
-                  {editingQuestionId ? 'Редактировать вопрос' : 'Новый вопрос'}
+                  {editingQuestionId ? "Редактировать вопрос" : "Новый вопрос"}
                 </h3>
 
-                <form onSubmit={editingQuestionId ? (e) => handleUpdateQuestion(e, editingQuestionId) : handleCreateQuestion} className="space-y-4">
+                <form
+                  onSubmit={
+                    editingQuestionId
+                      ? (e) => handleUpdateQuestion(e, editingQuestionId)
+                      : handleCreateQuestion
+                  }
+                  className="space-y-4"
+                >
                   <Input
                     label="Текст вопроса"
                     value={questionFormData.questionText}
                     onChange={(e) =>
-                      setQuestionFormData((prev) => ({ ...prev, questionText: e.target.value }))
+                      setQuestionFormData((prev) => ({
+                        ...prev,
+                        questionText: e.target.value,
+                      }))
                     }
                     placeholder="Что такое..."
                     required
+                    className="break-all"
                   />
 
                   <div className="flex items-center gap-2">
@@ -336,11 +375,17 @@ export const TestModuleEditPage = () => {
                       id="isOpenEnded"
                       checked={questionFormData.isOpenEnded}
                       onChange={(e) =>
-                        setQuestionFormData((prev) => ({ ...prev, isOpenEnded: e.target.checked }))
+                        setQuestionFormData((prev) => ({
+                          ...prev,
+                          isOpenEnded: e.target.checked,
+                        }))
                       }
                       className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500"
                     />
-                    <label htmlFor="isOpenEnded" className="text-sm font-medium text-gray-700">
+                    <label
+                      htmlFor="isOpenEnded"
+                      className="text-sm font-medium text-gray-700"
+                    >
                       Вопрос с открытым ответом (проверяется автором)
                     </label>
                   </div>
@@ -349,17 +394,30 @@ export const TestModuleEditPage = () => {
                     label="Правильный ответ"
                     value={questionFormData.rightAnswer}
                     onChange={(e) =>
-                      setQuestionFormData((prev) => ({ ...prev, rightAnswer: e.target.value }))
+                      setQuestionFormData((prev) => ({
+                        ...prev,
+                        rightAnswer: e.target.value,
+                      }))
                     }
                     placeholder="Правильный ответ"
-                    title={questionFormData.isOpenEnded ? "Не доступен для вопросов с открытым ответом" : undefined}
+                    title={
+                      questionFormData.isOpenEnded
+                        ? "Не доступен для вопросов с открытым ответом"
+                        : undefined
+                    }
                     required={!questionFormData.isOpenEnded}
                     disabled={questionFormData.isOpenEnded}
+                    className="break-all"
                   />
 
                   <div className="flex gap-2 pt-4">
-                    <Button type="submit" fullWidth variant="outline" className="border-emerald-300 text-emerald-700 hover:bg-emerald-50">
-                      {editingQuestionId ? 'Сохранить' : 'Добавить'}
+                    <Button
+                      type="submit"
+                      fullWidth
+                      variant="outline"
+                      className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                    >
+                      {editingQuestionId ? "Сохранить" : "Добавить"}
                     </Button>
                     <Button
                       type="button"
