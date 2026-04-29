@@ -11,10 +11,14 @@ from src.models import (
     IndexLessonRequest,
     IndexLessonsResponse,
     HealthResponse,
+    CheckAnswerRequest,
+    CheckAnswerResponse,
 )
 from src.services.ollama_service import ollama_service
+from src.services.api_llm_service import api_llm_service
 from src.services.chromadb_service import chromadb_service
 from src.services.question_generator import question_generator_service
+from src.services.answer_check_service import answer_check_service
 
 logging.basicConfig(
     level=getattr(logging, settings.log_level),
@@ -23,11 +27,18 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def get_llm_service():
+    if settings.llm_provider == "api":
+        return api_llm_service
+    return ollama_service
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Starting AI Service...")
+    logger.info(f"Starting AI Service with provider: {settings.llm_provider}")
     yield
-    await ollama_service.close()
+    llm = get_llm_service()
+    await llm.close()
     logger.info("AI Service stopped")
 
 
@@ -49,12 +60,13 @@ app.add_middleware(
 
 @app.get("/api/v1/health", response_model=HealthResponse)
 async def health_check():
-    ollama_ok = await ollama_service.is_connected()
+    llm = get_llm_service()
+    llm_ok = await llm.is_connected()
     chromadb_ok = chromadb_service.is_connected()
 
     return HealthResponse(
-        status="healthy" if (ollama_ok and chromadb_ok) else "degraded",
-        ollama_connected=ollama_ok,
+        status="healthy" if (llm_ok and chromadb_ok) else "degraded",
+        ollama_connected=llm_ok,
         chromadb_connected=chromadb_ok
     )
 
@@ -102,6 +114,33 @@ async def delete_course_index(course_id: str):
     logger.info(f"Deleting index for course {course_id}")
     chromadb_service.delete_course_index(course_id)
     return {"status": "deleted", "course_id": course_id}
+
+
+@app.post("/api/v1/check-answer", response_model=CheckAnswerResponse)
+async def check_answer(request: CheckAnswerRequest):
+    """
+    Check student's answer using LLM with lesson context.
+    Evaluates по 4 критериям: фактическая точность, полнота, отсутствие выдумки, понимание.
+    """
+    logger.info("Received check-answer request")
+
+    lessons_content = [
+        {"title": lesson.title, "content": lesson.content}
+        for lesson in request.lessons_content
+    ]
+
+    result = await answer_check_service.check_answer(
+        question_text=request.question_text,
+        student_answer=request.student_answer,
+        lessons_content=lessons_content
+    )
+
+    logger.info(f"Answer checked with overall grade: {result['overall_grade']}")
+    return CheckAnswerResponse(
+        overall_grade=result["overall_grade"],
+        criteria=result["criteria"],
+        overall_comment=result["overall_comment"]
+    )
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ import { coursesService } from "../../../shared/api/services";
 import {
   gradingService,
   type StudentAnswerDto,
+  type AiGradeResponse,
 } from "../../../shared/api/grading.service";
 import {
   verificationSessionService,
@@ -142,6 +143,43 @@ export function TestModuleGradingPage() {
       console.error("Failed to grade answer:", err);
     } finally {
       setGradingInProgress(null);
+    }
+  };
+
+  const [aiGradingInProgress, setAiGradingInProgress] = useState<string | null>(null);
+  const [aiResults, setAiResults] = useState<Record<string, AiGradeResponse>>({});
+
+  const handleAiGrade = async (attemptId: string) => {
+    if (!courseId || !moduleId || !questionId) return;
+
+    setAiGradingInProgress(attemptId);
+    try {
+      const result = await gradingService.gradeWithAi(
+        courseId,
+        moduleId,
+        questionId,
+        attemptId,
+      );
+
+      setAiResults((prev) => ({ ...prev, [attemptId]: result }));
+      setAnswers((prev) =>
+        prev.map((a) =>
+          a.attemptId === attemptId
+            ? {
+                ...a,
+                grade: result.grade,
+                aiComment: result.aiComment,
+                isGraded: true,
+                gradedAt: new Date().toISOString(),
+              }
+            : a,
+        ),
+      );
+    } catch (err) {
+      console.error("Failed to AI grade answer:", err);
+      alert(err instanceof Error ? err.message : "Ошибка AI-оценивания");
+    } finally {
+      setAiGradingInProgress(null);
     }
   };
 
@@ -399,7 +437,7 @@ export function TestModuleGradingPage() {
                                 "ru-RU",
                               )}
                               )
-                            </span>
+</span>
                           )}
                         </div>
                       </div>
@@ -447,7 +485,70 @@ export function TestModuleGradingPage() {
                               ? "Сохранение..."
                               : "Выставить оценку"}
                           </Button>
+                          <Button
+                            onClick={() => handleAiGrade(answer.attemptId)}
+                            disabled={aiGradingInProgress === answer.attemptId}
+                            variant="secondary"
+                            size="sm"
+                            className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-none"
+                          >
+                            {aiGradingInProgress === answer.attemptId
+                              ? "AI оценивает..."
+                              : "Автоматическая оценка"}
+                          </Button>
                         </div>
+
+                        {/* AI Result Display */}
+                        {aiResults[answer.attemptId] && (
+                          <div className="mt-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
+                            <div className="flex items-center gap-2 mb-3">
+                              <IconBrain className="w-5 h-5 text-purple-600" />
+                              <span className="font-medium text-purple-900">
+                                AI-оценка: {aiResults[answer.attemptId].grade}
+                              </span>
+                            </div>
+                            <div className="space-y-2">
+                              {aiResults[answer.attemptId].criteria.map(
+                                (criterion, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-start gap-2 text-sm"
+                                  >
+                                    <span className="font-medium text-gray-700">
+                                      {criterion.name}:
+                                    </span>
+                                    <span className="text-gray-600">
+                                      {criterion.grade}/5
+                                    </span>
+                                    <span className="text-gray-500">
+                                      - {criterion.comment}
+                                    </span>
+                                  </div>
+                                ),
+                              )}
+                            </div>
+                            {aiResults[answer.attemptId]
+                              .overallComment && (
+                              <p className="mt-3 text-sm text-purple-700 italic">
+                                {aiResults[answer.attemptId].overallComment}
+                              </p>
+                            )}
+                            <div className="mt-3 pt-3 border-t border-purple-200">
+                              <Button
+                                onClick={() =>
+                                  handleAiGrade(answer.attemptId)
+                                }
+                                disabled={
+                                  aiGradingInProgress === answer.attemptId
+                                }
+                                variant="outline"
+                                size="sm"
+                              >
+                                Провести повторную оценку
+                              </Button>
+                            </div>
+                          </div>
+                        )}
 
                         {/* AI Verification Button */}
                         <div className="pt-4 border-t border-gray-200">

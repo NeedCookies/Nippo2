@@ -7,6 +7,7 @@ export interface StudentAnswerDto {
   studentEmail: string;
   answer: string;
   grade?: number;
+  aiComment?: string;
   isGraded: boolean;
   gradedAt?: string;
   submittedAt: string;
@@ -14,6 +15,17 @@ export interface StudentAnswerDto {
 
 export interface GradeAnswerRequest {
   grade: number;
+}
+
+export interface AiGradeResponse {
+  grade: number;
+  aiComment: string;
+  criteria: Array<{
+    name: string;
+    grade: number;
+    comment: string;
+  }>;
+  overallComment: string;
 }
 
 export const gradingService = {
@@ -29,5 +41,12 @@ export const gradingService = {
       `/courses/${courseId}/testmodules/${moduleId}/questions/${questionId}/answers/${attemptId}/grade`,
       { grade } as GradeAnswerRequest
     );
+  },
+
+  async gradeWithAi(courseId: string, moduleId: string, questionId: string, attemptId: string): Promise<AiGradeResponse> {
+    const response = await apiClient.post<AiGradeResponse>(
+      `/courses/${courseId}/testmodules/${moduleId}/questions/${questionId}/attempts/${attemptId}/ai-grade`
+    );
+    return response.data;
   },
 };

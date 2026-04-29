@@ -3,13 +3,21 @@ import json
 import logging
 from typing import List
 
+from src.config import settings
 from src.services.ollama_service import ollama_service
+from src.services.api_llm_service import api_llm_service
 from src.services.chromadb_service import chromadb_service
 from src.prompts.question_prompts import SYSTEM_PROMPT, build_generation_prompt
 from src.models.requests import GenerateQuestionsRequest
 from src.models.responses import GenerateQuestionsResponse, GeneratedQuestion
 
 logger = logging.getLogger(__name__)
+
+
+def get_llm_service():
+    if settings.llm_provider == "api":
+        return api_llm_service
+    return ollama_service
 
 
 class QuestionGeneratorService:
@@ -49,7 +57,8 @@ class QuestionGeneratorService:
         )
 
         try:
-            result = await ollama_service.generate_json(
+            llm = get_llm_service()
+            result = await llm.generate_json(
                 prompt=prompt,
                 system=SYSTEM_PROMPT
             )

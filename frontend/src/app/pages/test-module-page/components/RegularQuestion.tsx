@@ -1,5 +1,5 @@
-import { IconCheck, IconX } from '@tabler/icons-react';
-import type { QuestionDto } from '../../../../shared/types';
+import { IconCheck, IconX } from "@tabler/icons-react";
+import type { QuestionDto } from "../../../../shared/types";
 
 interface RegularQuestionProps {
   question: QuestionDto;
@@ -30,7 +30,7 @@ export function RegularQuestion({
   return (
     <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
       <div className="p-6">
-        <p className="text-lg text-gray-700 leading-relaxed">
+        <p className="text-lg text-gray-700 leading-relaxed break-words break-all">
           {question.questionText}
         </p>
         {question.rightAnswer && (
@@ -49,9 +49,7 @@ export function RegularQuestion({
             <IconCheck className="w-6 h-6 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Правильный ответ!</p>
-              <p className="text-sm mt-1">
-                Вы ответили верно.
-              </p>
+              <p className="text-sm mt-1">Вы ответили верно.</p>
             </div>
           </div>
           <div className="px-6 pb-4">
@@ -93,7 +91,8 @@ export function RegularQuestion({
           </div>
           <div className="px-6 pb-4">
             <p className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
-              Лимит попыток исчерпан. Вы ответили неправильно и больше не можете отправлять ответы на этот вопрос.
+              Лимит попыток исчерпан. Вы ответили неправильно и больше не можете
+              отправлять ответы на этот вопрос.
             </p>
           </div>
         </div>
@@ -117,7 +116,7 @@ export function RegularQuestion({
             disabled={submitting || !answer?.trim()}
             className="mt-4 w-full px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {submitting ? 'Отправка...' : 'Отправить ответ'}
+            {submitting ? "Отправка..." : "Отправить ответ"}
           </button>
         </div>
       )}

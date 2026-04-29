@@ -44,4 +44,6 @@ public interface ICourseEnrollmentRepository
     Task<QuestionAttempt?> GetQuestionAttemptWithDetailsAsync(Guid attemptId);
 
     Task GradeAnswerAsync(Guid attemptId, int grade);
+
+    Task GradeAnswerWithAiAsync(Guid attemptId, int grade, string? aiComment);
 }

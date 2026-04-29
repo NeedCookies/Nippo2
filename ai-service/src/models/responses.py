@@ -24,3 +24,15 @@ class HealthResponse(BaseModel):
     status: str
     ollama_connected: bool
     chromadb_connected: bool
+
+
+class CriterionGrade(BaseModel):
+    name: str
+    grade: int
+    comment: str
+
+
+class CheckAnswerResponse(BaseModel):
+    overall_grade: int
+    criteria: List[CriterionGrade]
+    overall_comment: str

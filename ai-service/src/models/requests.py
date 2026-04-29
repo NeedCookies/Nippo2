@@ -24,3 +24,11 @@ class GenerateQuestionsRequest(BaseModel):
 class IndexLessonRequest(BaseModel):
     course_id: str
     lessons: List[LessonContent]
+
+
+class CheckAnswerRequest(BaseModel):
+    question_text: str = Field(..., description="Текст вопроса автора")
+    student_answer: str = Field(..., description="Ответ студента")
+    lessons_content: List[LessonContent] = Field(
+        default_factory=list, description="Список уроков с контентом"
+    )

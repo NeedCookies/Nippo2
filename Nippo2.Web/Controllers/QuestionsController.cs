@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Nippo2.Data.Repositories;
 using Nippo2.Domain.DTOs.Course;
 using Nippo2.Domain.Models.CourseAggregate;
+using Nippo2.Infrastructure.Abstractions;
 using Nippo2.Web.DTOs.Course;
 using Nippo2.Web.DTOs.Verification;
 
@@ -17,9 +18,12 @@ public class QuestionsController(
     IStandardRepository<Question> questionRepository,
     ITestModuleRepository testModuleRepository,
     ICourseEnrollmentRepository enrollmentRepository,
+    IAiServiceClient aiServiceClient,
     ILogger<QuestionsController> logger
 ) : ControllerBase
 {
+    private readonly IAiServiceClient _aiServiceClient = aiServiceClient;
+
     /// <summary>
     /// GET /api/courses/{courseId}/testmodules/{moduleId}/questions - Get all questions in module (full info).
     /// </summary>
@@ -350,6 +354,80 @@ public class QuestionsController(
         );
 
         return Ok(response);
+    }
+
+    /// <summary>
+    /// POST /api/courses/{courseId}/testmodules/{moduleId}/questions/{questionId}/attempts/{attemptId}/ai-grade - Grade attempt using AI.
+    /// </summary>
+    [HttpPost("{questionId:guid}/attempts/{attemptId:guid}/ai-grade")]
+    [Authorize(Policy = "RequireAuthor")]
+    public async Task<ActionResult> GradeWithAi(
+        Guid courseId,
+        Guid moduleId,
+        Guid questionId,
+        Guid attemptId
+    )
+    {
+        var userId = GetCurrentUserId();
+
+        var course = await courseRepository.GetCourseWithModulesByIdAsync(courseId, userId);
+        if (course == null)
+            return NotFound($"Курс с ID {courseId} не найден или у вас нет прав");
+
+        var question = await questionRepository.GetByIdAsync(questionId);
+        if (question == null || question.TestModuleId != moduleId)
+            return NotFound($"Вопрос с ID {questionId} не найден");
+
+        if (!question.IsOpenEnded)
+            return BadRequest("AI-оценивание доступно только для открытых вопросов");
+
+        var attempt = await enrollmentRepository.GetQuestionAttemptByIdAsync(attemptId);
+        if (attempt == null || attempt.QuestionId != questionId)
+            return NotFound($"Попытка с ID {attemptId} не найдена");
+
+        var links = await testModuleRepository.GetQuestionLessonLinksAsync(questionId);
+        if (!links.Any())
+            return BadRequest(new { error = "Для возможности автоматической проверки требуется указание контекста. Привяжите уроки к вопросу." });
+
+        var lessonsContent = links
+            .Where(l => l.Lesson != null)
+            .Select(l => new AiLessonContent(
+                l.LessonId.ToString(),
+                l.Lesson!.Name,
+                l.Lesson.Text ?? string.Empty
+            ))
+            .ToList();
+
+        var aiRequest = new AiCheckAnswerRequest(
+            question.QuestionText,
+            attempt.Answer,
+            lessonsContent
+        );
+
+        var aiResult = await _aiServiceClient.CheckAnswerAsync(aiRequest);
+
+        var aiCommentJson = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            overallGrade = aiResult.OverallGrade,
+            criteria = aiResult.Criteria.Select(c => new { c.Name, c.Grade, c.Comment }),
+            overallComment = aiResult.OverallComment,
+        });
+
+        await enrollmentRepository.GradeAnswerWithAiAsync(attemptId, aiResult.OverallGrade, aiCommentJson);
+
+        logger.LogInformation(
+            "Ответ студента {AttemptId} оценён ИИ на {Grade}",
+            attemptId,
+            aiResult.OverallGrade
+        );
+
+        return Ok(new
+        {
+            grade = aiResult.OverallGrade,
+            aiComment = aiCommentJson,
+            criteria = aiResult.Criteria,
+            overallComment = aiResult.OverallComment,
+        });
     }
 
     private Guid GetCurrentUserId()

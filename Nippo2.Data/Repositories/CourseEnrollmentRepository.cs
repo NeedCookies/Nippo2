@@ -283,4 +283,14 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
         attempt.GradeAnswer(grade);
         await _db.SaveChangesAsync();
     }
+
+    public async Task GradeAnswerWithAiAsync(Guid attemptId, int grade, string? aiComment)
+    {
+        var attempt = await _db.QuestionAttempts.FindAsync(attemptId);
+        if (attempt == null)
+            throw new ArgumentException($"Attempt with ID {attemptId} not found");
+
+        attempt.GradeWithAi(grade, aiComment);
+        await _db.SaveChangesAsync();
+    }
 }

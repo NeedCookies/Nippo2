@@ -2,12 +2,15 @@ from src.models.requests import (
     GenerateQuestionsRequest,
     IndexLessonRequest,
     LessonContent,
+    CheckAnswerRequest,
 )
 from src.models.responses import (
     GenerateQuestionsResponse,
     IndexLessonsResponse,
     HealthResponse,
     GeneratedQuestion,
+    CheckAnswerResponse,
+    CriterionGrade,
 )
 
 __all__ = [
@@ -18,4 +21,7 @@ __all__ = [
     "HealthResponse",
     "GeneratedQuestion",
     "LessonContent",
+    "CheckAnswerRequest",
+    "CheckAnswerResponse",
+    "CriterionGrade",
 ]

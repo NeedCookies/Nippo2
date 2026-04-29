@@ -44,4 +44,35 @@ public class AiServiceClient(HttpClient httpClient, ILogger<AiServiceClient> log
             throw new InvalidOperationException("AI service is unavailable", ex);
         }
     }
+
+    public async Task<AiCheckAnswerResponse> CheckAnswerAsync(AiCheckAnswerRequest request)
+    {
+        _logger.LogInformation("Checking answer via AI service");
+
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("/api/v1/check-answer", request);
+
+            response.EnsureSuccessStatusCode();
+
+            var result = await response.Content.ReadFromJsonAsync<AiCheckAnswerResponse>();
+
+            if (result is null)
+            {
+                throw new InvalidOperationException("AI service returned null response");
+            }
+
+            _logger.LogInformation(
+                "Answer checked with grade {Grade}",
+                result.OverallGrade
+            );
+
+            return result;
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to call AI service");
+            throw new InvalidOperationException("AI service is unavailable", ex);
+        }
+    }
 }

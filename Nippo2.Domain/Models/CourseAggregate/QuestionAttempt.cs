@@ -30,6 +30,8 @@ public class QuestionAttempt : BaseEntity
 
     public int? Grade { get; private set; }
 
+    public string? AiComment { get; private set; }
+
     public bool IsGraded { get; private set; }
 
     public DateTime? GradedAt { get; private set; }
@@ -47,10 +49,21 @@ public class QuestionAttempt : BaseEntity
 
     public void GradeAnswer(int grade)
     {
-        if (grade < 2 || grade > 5)
-            throw new ArgumentOutOfRangeException(nameof(grade), "Оценка должна быть от 2 до 5");
+        if (grade < 1 || grade > 5)
+            throw new ArgumentOutOfRangeException(nameof(grade), "Оценка должна быть от 1 до 5");
 
         Grade = grade;
+        IsGraded = true;
+        GradedAt = DateTime.UtcNow;
+    }
+
+    public void GradeWithAi(int grade, string? comment)
+    {
+        if (grade < 1 || grade > 5)
+            throw new ArgumentOutOfRangeException(nameof(grade), "Оценка должна быть от 1 до 5");
+
+        Grade = grade;
+        AiComment = comment;
         IsGraded = true;
         GradedAt = DateTime.UtcNow;
     }
