@@ -284,13 +284,14 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
         await _db.SaveChangesAsync();
     }
 
-    public async Task GradeAnswerWithAiAsync(Guid attemptId, int grade, string? aiComment)
+    public async Task GradeAnswerWithAiAsync(Guid attemptId, string? aiComment)
     {
         var attempt = await _db.QuestionAttempts.FindAsync(attemptId);
         if (attempt == null)
             throw new ArgumentException($"Attempt with ID {attemptId} not found");
 
-        attempt.GradeWithAi(grade, aiComment);
+        // AI only provides criteria - teacher sets the final grade
+        attempt.SaveAiCriteria(aiComment);
         await _db.SaveChangesAsync();
     }
 }

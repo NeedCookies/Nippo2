@@ -406,27 +406,28 @@ public class QuestionsController(
 
         var aiResult = await _aiServiceClient.CheckAnswerAsync(aiRequest);
 
-        var aiCommentJson = System.Text.Json.JsonSerializer.Serialize(new
+        // AI only provides criteria - teacher sets final grade
+        var aiCriteriaJson = System.Text.Json.JsonSerializer.Serialize(new
         {
-            overallGrade = aiResult.OverallGrade,
             criteria = aiResult.Criteria.Select(c => new { c.Name, c.Grade, c.Comment }),
             overallComment = aiResult.OverallComment,
         });
 
-        await enrollmentRepository.GradeAnswerWithAiAsync(attemptId, aiResult.OverallGrade, aiCommentJson);
+        // Save only AI criteria, NOT final grade (teacher sets that)
+        await enrollmentRepository.GradeAnswerWithAiAsync(attemptId, aiCriteriaJson);
 
         logger.LogInformation(
-            "Ответ студента {AttemptId} оценён ИИ на {Grade}",
-            attemptId,
-            aiResult.OverallGrade
+            "Критерии ИИ для ответа {AttemptId} сохранены. Итоговую оценку ставит преподаватель.",
+            attemptId
         );
 
         return Ok(new
         {
-            grade = aiResult.OverallGrade,
-            aiComment = aiCommentJson,
-            criteria = aiResult.Criteria,
+            // No overall grade from AI!
+            aiCriteria = aiResult.Criteria,
+            aiComment = aiCriteriaJson,
             overallComment = aiResult.OverallComment,
+            message = "Критерии сохранены. Итоговую оценку выставляет преподаватель.",
         });
     }
 

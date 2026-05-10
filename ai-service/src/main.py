@@ -120,9 +120,10 @@ async def delete_course_index(course_id: str):
 async def check_answer(request: CheckAnswerRequest):
     """
     Check student's answer using LLM with lesson context.
-    Evaluates по 4 критериям: фактическая точность, полнота, отсутствие выдумки, понимание.
+    ONLY evaluates by 4 criteria (LLM does NOT give final grade!).
+    Final grade is set by teacher only.
     """
-    logger.info("Received check-answer request")
+    logger.info("Received check-answer request (criteria evaluation only)")
 
     lessons_content = [
         {"title": lesson.title, "content": lesson.content}
@@ -135,9 +136,8 @@ async def check_answer(request: CheckAnswerRequest):
         lessons_content=lessons_content
     )
 
-    logger.info(f"Answer checked with overall grade: {result['overall_grade']}")
+    logger.info(f"Answer criteria evaluated: {len(result['criteria'])} criteria")
     return CheckAnswerResponse(
-        overall_grade=result["overall_grade"],
         criteria=result["criteria"],
         overall_comment=result["overall_comment"]
     )

@@ -45,12 +45,12 @@ class AnswerCheckService:
                 system=SYSTEM_PROMPT_ANSWER_CHECK
             )
 
-            overall_grade = result.get("overall_grade", 3)
+            # LLM возвращает только критериальную оценку
+            # Итоговую оценку (overall_grade) выставляет ТОЛЬКО преподаватель
             criteria = result.get("criteria", [])
             overall_comment = result.get("overall_comment", "")
 
             return {
-                "overall_grade": overall_grade,
                 "criteria": criteria,
                 "overall_comment": overall_comment
             }

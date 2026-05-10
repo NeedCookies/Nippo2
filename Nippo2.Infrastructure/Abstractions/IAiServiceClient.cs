@@ -43,7 +43,6 @@ public record AiCheckAnswerRequest(
 );
 
 public record AiCheckAnswerResponse(
-    [property: JsonPropertyName("overall_grade")] int OverallGrade,
     [property: JsonPropertyName("criteria")] List<AiCriterionGrade> Criteria,
     [property: JsonPropertyName("overall_comment")] string OverallComment
 );

@@ -57,14 +57,14 @@ public class QuestionAttempt : BaseEntity
         GradedAt = DateTime.UtcNow;
     }
 
-    public void GradeWithAi(int grade, string? comment)
+    /// <summary>
+    /// Сохраняет критериальную оценку от AI.
+    /// Итоговую оценку (Grade) выставляет ТОЛЬКО преподаватель.
+    /// </summary>
+    public void SaveAiCriteria(string? criteriaJson)
     {
-        if (grade < 1 || grade > 5)
-            throw new ArgumentOutOfRangeException(nameof(grade), "Оценка должна быть от 1 до 5");
-
-        Grade = grade;
-        AiComment = comment;
-        IsGraded = true;
-        GradedAt = DateTime.UtcNow;
+        AiComment = criteriaJson;
+        IsGraded = false; // Оценка преподавателем еще не выставлена
+        GradedAt = null;
     }
 }

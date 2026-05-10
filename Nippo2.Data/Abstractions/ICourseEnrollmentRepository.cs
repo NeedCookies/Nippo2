@@ -45,5 +45,9 @@ public interface ICourseEnrollmentRepository
 
     Task GradeAnswerAsync(Guid attemptId, int grade);
 
-    Task GradeAnswerWithAiAsync(Guid attemptId, int grade, string? aiComment);
+    /// <summary>
+    /// Сохраняет критериальную оценку от AI.
+    /// Итоговую оценку (Grade) выставляет ТОЛЬКО преподаватель.
+    /// </summary>
+    Task GradeAnswerWithAiAsync(Guid attemptId, string? aiComment);
 }

@@ -64,7 +64,7 @@ public class AiServiceClient(HttpClient httpClient, ILogger<AiServiceClient> log
 
             _logger.LogInformation(
                 "Answer checked with grade {Grade}",
-                result.OverallGrade
+                result.Criteria
             );
 
             return result;

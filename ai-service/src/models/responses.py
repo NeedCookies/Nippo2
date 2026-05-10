@@ -33,6 +33,6 @@ class CriterionGrade(BaseModel):
 
 
 class CheckAnswerResponse(BaseModel):
-    overall_grade: int
+    # ПРИМЕЧАНИЕ: overall_grade НЕ возвращается, так как итоговую оценку ставит ТОЛЬКО преподаватель
     criteria: List[CriterionGrade]
     overall_comment: str
